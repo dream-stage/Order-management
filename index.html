@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>受注管理システム</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -882,8 +883,14 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" onclick="printInvoiceDocument()" class="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">
-            印刷 / PDF保存
+          <button type="button" id="invPdfDownloadBtn" onclick="downloadInvoicePdf()" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            PDF保存
+          </button>
+          <button type="button" onclick="printInvoiceDocument()" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
+            印刷
           </button>
           <button type="button" onclick="closeInvoiceModal()" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200">✕</button>
         </div>
@@ -962,8 +969,14 @@
       <div class="no-print flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-200 bg-slate-50">
         <h3 class="text-base font-bold text-slate-900">支払明細書 作成・プレビュー</h3>
         <div class="flex items-center gap-2">
-          <button type="button" onclick="printStatementDocument()" class="px-4 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm">
-            印刷 / PDF保存
+          <button type="button" id="stmtPdfDownloadBtn" onclick="downloadStatementPdf()" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            PDF保存
+          </button>
+          <button type="button" onclick="printStatementDocument()" class="px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm transition">
+            印刷
           </button>
           <button type="button" onclick="closeStatementModal()" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200">✕</button>
         </div>
@@ -1065,7 +1078,7 @@
     };
 
     const DEFAULT_MASTERS = {
-      consignors: ['ユナイト', 'PUSH', 'ポッシブル'],
+      consignors: ['(株)ユナイト', '(株)PUSH', '(株)ポッシブル'],
       clients: ['アツ姫', 'でちゃう', 'パチ7', 'スロパチ', 'ジャンバリ', 'その他'],
       staff: ['未定'],
       talents: [],
@@ -1107,6 +1120,14 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function toInt(val) {
+      if (val === null || val === undefined || val === '') return 0;
+      if (typeof val === 'number') return Number.isFinite(val) ? Math.round(val) : 0;
+      const cleaned = String(val).replace(/[,¥￥円\s]/g, '').trim();
+      const num = Number(cleaned);
+      return Number.isFinite(num) ? Math.round(num) : 0;
     }
 
     function openPrintWindowWithHtml(docTitle, innerHtml) {
@@ -1185,11 +1206,83 @@
       }, 100);
     }
 
-    function toInt(val) {
-      if (val === null || val === undefined || val === '') return 0;
-      const cleaned = String(val).replace(/[,¥￥円\s]/g, '');
-      const num = Number(cleaned);
-      return Number.isFinite(num) ? Math.round(num) : 0;
+    async function saveElementAsPdfFile(element, fileName, btnId) {
+      if (!element) return;
+      const btn = btnId ? document.getElementById(btnId) : null;
+      const origHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'PDF生成中...';
+      }
+
+      try {
+        if (typeof window.html2pdf === 'function') {
+          const clone = element.cloneNode(true);
+          clone.style.width = '190mm';
+          clone.style.maxWidth = '190mm';
+          clone.style.margin = '0 auto';
+          clone.style.padding = '8mm';
+          clone.style.boxShadow = 'none';
+          clone.style.background = '#ffffff';
+
+          const wrapper = document.createElement('div');
+          wrapper.style.position = 'fixed';
+          wrapper.style.left = '-9999px';
+          wrapper.style.top = '0';
+          wrapper.style.background = '#ffffff';
+          wrapper.appendChild(clone);
+          document.body.appendChild(wrapper);
+
+          const opt = {
+            margin: [8, 8, 8, 8],
+            filename: fileName,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+            pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+          };
+
+          await window.html2pdf().set(opt).from(clone).save();
+          wrapper.remove();
+          showToast(`「${fileName}」をPDF保存しました`, 'success');
+          return;
+        }
+      } catch (err) {
+        console.warn('PDF generation fallback:', err);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+        }
+      }
+
+      // フォールバック：印刷ダイアログ経由
+      openPrintWindowWithHtml(fileName.replace(/\.pdf$/i, ''), element.innerHTML);
+    }
+
+    function downloadInvoicePdf() {
+      const area = document.getElementById('invoicePrintArea');
+      if (!area) return;
+      renderInvoicePreview();
+      const targetName = invoiceSingleOrderId
+        ? '個別案件'
+        : (document.getElementById('invTargetValue')?.value || '御請求書');
+      const ym = invoiceSingleOrderId
+        ? getLocalTodayYMD()
+        : (document.getElementById('invMonthSelect')?.value || getLocalTodayYMD());
+      const safeName = `御請求書_${targetName}_${ym}.pdf`.replace(/[\\/:*?"<>|]/g, '_');
+      saveElementAsPdfFile(area, safeName, 'invPdfDownloadBtn');
+    }
+
+    function downloadStatementPdf() {
+      const area = document.getElementById('statementPrintArea');
+      if (!area) return;
+      renderStatementPreview();
+      const ym = document.getElementById('stmtMonthSelect')?.value || getLocalTodayYMD();
+      const staff = document.getElementById('stmtStaffSelect')?.value || 'all';
+      const label = staff === 'all' ? '担当者別一覧' : staff;
+      const safeName = `支払明細書_${label}_${ym}.pdf`.replace(/[\\/:*?"<>|]/g, '_');
+      saveElementAsPdfFile(area, safeName, 'stmtPdfDownloadBtn');
     }
 
     function formatYen(val) {
@@ -1290,6 +1383,23 @@
       return s === '未定' || s === '未設定' || s.includes('未定');
     }
 
+    function normalizeConsignorName(val) {
+      const s = String(val ?? '').trim();
+      if (!s) return '';
+      const map = {
+        'ユナイト': '(株)ユナイト',
+        '株式会社ユナイト': '(株)ユナイト',
+        '（株）ユナイト': '(株)ユナイト',
+        'PUSH': '(株)PUSH',
+        '株式会社PUSH': '(株)PUSH',
+        '（株）PUSH': '(株)PUSH',
+        'ポッシブル': '(株)ポッシブル',
+        '株式会社ポッシブル': '(株)ポッシブル',
+        '（株）ポッシブル': '(株)ポッシブル'
+      };
+      return map[s] || s;
+    }
+
     function showToast(message, type = 'info') {
       const container = document.getElementById('toastContainer');
       if (!container) return;
@@ -1380,7 +1490,7 @@
       return {
         id: String(raw.id || raw['管理ID'] || generateOrderId()).trim(),
         status,
-        consignor: String(raw.consignor ?? raw['委託元'] ?? '').trim(),
+        consignor: normalizeConsignorName(raw.consignor ?? raw['委託元'] ?? ''),
         client: String(raw.client ?? raw['依頼元'] ?? '').trim(),
         date: dateStr,
         type: String(raw.type ?? raw['種別'] ?? '').trim(),
@@ -1409,7 +1519,8 @@
       const base = JSON.parse(JSON.stringify(DEFAULT_MASTERS));
       if (!raw || typeof raw !== 'object') return base;
       const mergeStrArr = (a, b) => Array.from(new Set([...(a || []), ...(b || [])].map(v => String(v || '').trim()).filter(Boolean)));
-      base.consignors = mergeStrArr(base.consignors, raw.consignors);
+      const normalizedConsignors = (raw.consignors || []).map(normalizeConsignorName);
+      base.consignors = mergeStrArr(base.consignors, normalizedConsignors);
       base.clients = mergeStrArr(base.clients, raw.clients);
       base.staff = mergeStrArr(base.staff, raw.staff);
       base.talents = mergeStrArr(base.talents, raw.talents);
@@ -2140,7 +2251,7 @@
     function handleCreateOrder(e) {
       e.preventDefault();
       const status = document.getElementById('newStatus').value || '確定';
-      const consignor = (document.getElementById('newConsignorInput').value || document.getElementById('newConsignorSelect').value || '').trim();
+      const consignor = normalizeConsignorName(document.getElementById('newConsignorInput').value || document.getElementById('newConsignorSelect').value || '');
       const client = (document.getElementById('newClientInput').value || document.getElementById('newClientSelect').value || '').trim();
       const date = normalizeClientDate(document.getElementById('newDate').value);
       const type = document.getElementById('newType').value.trim();
