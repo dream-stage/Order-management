@@ -1037,36 +1037,24 @@
     </div>
   </div>
 
-  <!-- トースト通知 -->
-  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+  <!-- トースト通知コンテナ -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
     // =========================================================================
-    // 1. 定数・初期設定・ストレージキー
+    // 1. 初期定数・ストレージキー・状態変数
     // =========================================================================
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbx0tNfutkC7M4afzdT7KQaYvphr743BXm-CY0-ViavOo60HUR0ZnVZhQYg2TU1SttgERg/exec';
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxgE09Ul2IhZtXTOmNqESwmgdMWg3Z-OfRHRbit8ZoCmsXilFnR8zIqFdrq9ahXNyFk/exec';
 
     const STORAGE_KEYS = {
-      ORDERS: 'order_mgmt_orders_v3',
-      MASTERS: 'order_mgmt_masters_v3',
-      GAS_URL: 'order_mgmt_gas_url_v3',
-      GAS_URL_BACKUP_1: 'order_mgmt_gas_url_bak1',
-      GAS_URL_BACKUP_2: 'order_mgmt_gas_url_bak2',
-      AUTO_SYNC: 'order_mgmt_auto_sync_v3',
-      PERIOD: 'order_mgmt_selected_period_v3',
-      COMPANY_PROFILE: 'order_mgmt_company_profile_v3'
-    };
-
-    const DEFAULT_MASTERS = {
-      consignors: ['PUSH', 'ユナイト'],
-      clients: ['アツ姫', 'オフミー', 'ジザイ', 'ジャンボリ', 'でちゃう', 'パチ7', 'パチタウン(DMM)', 'PUSH', 'ポッシブル', 'ホール'],
-      companies: [
-        { company: 'サンプルホールディングス', stores: ['本店', '駅前店', '中央店'] },
-        { company: '九州アミューズメント', stores: ['福岡本店', '博多店', '天神店'] }
-      ],
-      staff: ['未定', '佐藤', '鈴木', '高橋', '田中'],
-      talents: ['来店取材', '編集部来店', 'スロパチ取材', '特別取材'],
-      types: ['取材', 'アテンド', 'ディレクター', '販売会']
+      ORDERS: 'order_mgr_orders_v1',
+      MASTERS: 'order_mgr_masters_v1',
+      GAS_URL: 'order_mgr_gas_url_v1',
+      GAS_URL_BACKUP_1: 'order_mgr_gas_url_bk1',
+      GAS_URL_BACKUP_2: 'order_mgr_gas_url_bk2',
+      AUTO_SYNC: 'order_mgr_auto_sync_v1',
+      PERIOD: 'order_mgr_period_v1',
+      COMPANY_PROFILE: 'order_mgr_company_profile_v1'
     };
 
     const TYPE_ORDER_PRIORITY = {
@@ -1076,23 +1064,31 @@
       '販売会': 4
     };
 
-    // アプリ状態変数
+    const DEFAULT_MASTERS = {
+      consignors: ['ユナイト', 'PUSH', 'ポッシブル'],
+      clients: ['アツ姫', 'でちゃう', 'パチ7', 'スロパチ', 'ジャンバリ', 'その他'],
+      staff: ['未定'],
+      talents: [],
+      types: ['取材', 'アテンド', 'ディレクター', '販売会'],
+      companies: []
+    };
+
     let orders = [];
     let masters = JSON.parse(JSON.stringify(DEFAULT_MASTERS));
     let gasUrl = DEFAULT_GAS_URL;
     let autoSyncEnabled = false;
+    let isSyncingNow = false;
     let selectedHeaderPeriod = 'all';
-    let sortDirection = 'asc'; // 昇順デフォルト
+    let sortDirection = 'asc';
     let currentMainView = 'list';
     let activeMasterTab = 'company';
     let editingMasterIndex = -1;
-    let invoiceDocMode = 'invoice';
-    let invoiceSingleOrderId = null;
-    let calendarYear = 2026;
-    let calendarMonth = 10; // 0-indexed (10 = 11月)
-    let calendarSelectedDate = '';
     let confirmCallback = null;
-    let isSyncingNow = false;
+    let invoiceSingleOrderId = null;
+    let invoiceDocMode = 'invoice';
+    let calendarYear = new Date().getFullYear();
+    let calendarMonth = new Date().getMonth();
+    let calendarSelectedDate = '';
     let companyProfile = {
       senderName: '株式会社ドリームステージ',
       regNumber: '',
@@ -1101,7 +1097,7 @@
     };
 
     // =========================================================================
-    // 2. 汎用ユーティリティ関数
+    // 2. 汎用ユーティリティ（HTMLエスケープ・印刷・日付・数値）
     // =========================================================================
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
@@ -1111,6 +1107,82 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function openPrintWindowWithHtml(docTitle, innerHtml) {
+      const printWin = window.open('', '_blank', 'width=900,height=1100');
+      if (printWin && printWin.document) {
+        printWin.document.open();
+        printWin.document.write(`<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(docTitle)}</title>
+  <script src="https://cdn.tailwindcss.com"><\/script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    @page { size: A4 portrait; margin: 10mm; }
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background: #ffffff;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+    }
+    @media print {
+      .no-print-bar { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print-bar bg-slate-800 text-white px-4 py-2.5 flex items-center justify-between text-xs sticky top-0 z-50">
+    <span>印刷ダイアログが開かない場合は右のボタンを押すか Ctrl+P (Cmd+P) を押してください</span>
+    <button type="button" onclick="window.print()" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 font-bold text-white cursor-pointer">
+      印刷 / PDF保存を実行
+    </button>
+  </div>
+  <div class="max-w-[210mm] mx-auto p-6 sm:p-8 text-xs leading-relaxed">
+    ${innerHtml}
+  </div>
+  <script>
+    window.onload = function() {
+      setTimeout(function() {
+        try { window.focus(); window.print(); } catch (e) {}
+      }, 450);
+    };
+  <\/script>
+</body>
+</html>`);
+        printWin.document.close();
+        return true;
+      }
+      return false;
+    }
+
+    function printInvoiceDocument() {
+      const area = document.getElementById('invoicePrintArea');
+      if (!area) return;
+      renderInvoicePreview();
+
+      // 1. iFrame環境でも確実に印刷ダイアログを開ける専用印刷ウィンドウを優先起動
+      const opened = openPrintWindowWithHtml('御請求書', area.innerHTML);
+      if (opened) {
+        showToast('印刷 / PDF保存用ウィンドウを開きました', 'success');
+        return;
+      }
+
+      // 2. ポップアップブロック時のフォールバック（同一ウィンドウ印刷）
+      document.body.classList.remove('print-statement');
+      document.body.classList.add('print-invoice');
+      setTimeout(() => {
+        try {
+          window.focus();
+          window.print();
+        } catch (e) {
+          showToast('ブラウザのメニュー（Ctrl+P / Cmd+P）から印刷・PDF保存を実行してください', 'warning');
+        }
+        setTimeout(() => document.body.classList.remove('print-invoice'), 1000);
+      }, 100);
     }
 
     function toInt(val) {
@@ -2943,13 +3015,6 @@
       `;
     }
 
-    function printInvoiceDocument() {
-      document.body.classList.remove('print-statement');
-      document.body.classList.add('print-invoice');
-      window.print();
-      setTimeout(() => document.body.classList.remove('print-invoice'), 500);
-    }
-
     function openStatementModal() {
       const monthsAsc = getAvailableMonthsAsc();
       const monthSel = document.getElementById('stmtMonthSelect');
@@ -3160,10 +3225,27 @@
     }
 
     function printStatementDocument() {
+      const area = document.getElementById('statementPrintArea');
+      if (!area) return;
+      renderStatementPreview();
+
+      const opened = openPrintWindowWithHtml('支払明細書', area.innerHTML);
+      if (opened) {
+        showToast('印刷 / PDF保存用ウィンドウを開きました', 'success');
+        return;
+      }
+
       document.body.classList.remove('print-invoice');
       document.body.classList.add('print-statement');
-      window.print();
-      setTimeout(() => document.body.classList.remove('print-statement'), 500);
+      setTimeout(() => {
+        try {
+          window.focus();
+          window.print();
+        } catch (e) {
+          showToast('ブラウザのメニュー（Ctrl+P / Cmd+P）から印刷・PDF保存を実行してください', 'warning');
+        }
+        setTimeout(() => document.body.classList.remove('print-statement'), 1000);
+      }, 100);
     }
 
     // =========================================================================
