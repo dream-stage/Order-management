@@ -1067,7 +1067,9 @@
       GAS_URL_BACKUP_2: 'order_mgr_gas_url_bk2',
       AUTO_SYNC: 'order_mgr_auto_sync_v1',
       PERIOD: 'order_mgr_period_v1',
-      COMPANY_PROFILE: 'order_mgr_company_profile_v1'
+      COMPANY_PROFILE: 'order_mgr_company_profile_v1',
+      PENDING_SYNC: 'order_mgr_pending_sync_v1',
+      LAST_SYNC_AT: 'order_mgr_last_sync_at_v1'
     };
 
     const TYPE_ORDER_PRIORITY = {
@@ -1091,6 +1093,11 @@
     let gasUrl = DEFAULT_GAS_URL;
     let autoSyncEnabled = false;
     let isSyncingNow = false;
+    let syncStartedAt = 0;
+    let pendingSyncPayload = null;
+    let lastSuccessfulSyncAt = '';
+    let heartbeatTimerId = null;
+    let retryTimerId = null;
     let selectedHeaderPeriod = 'all';
     let sortDirection = 'asc';
     let currentMainView = 'list';
@@ -1548,17 +1555,103 @@
 
     function persistGasUrlEverywhere(url) {
       const clean = String(url || '').trim();
-      if (!clean) return;
+      if (!clean || !clean.startsWith('https://script.google.com/')) return;
       gasUrl = clean;
       try {
         localStorage.setItem(STORAGE_KEYS.GAS_URL, clean);
         localStorage.setItem(STORAGE_KEYS.GAS_URL_BACKUP_1, clean);
         sessionStorage.setItem(STORAGE_KEYS.GAS_URL_BACKUP_2, clean);
+        window.name = 'GAS_URL:' + clean;
       } catch (e) {}
       try {
         if (window.history && window.history.replaceState) {
           window.history.replaceState(null, '', '#gas=' + encodeURIComponent(clean));
         }
+      } catch (e) {}
+    }
+
+    function resolveInitialGasUrl() {
+      try {
+        const hash = window.location.hash || '';
+        const match = hash.match(/gas=([^&]+)/);
+        if (match && match[1]) {
+          const decoded = decodeURIComponent(match[1]);
+          if (decoded.startsWith('https://script.google.com/')) {
+            return decoded;
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const stored =
+          localStorage.getItem(STORAGE_KEYS.GAS_URL) ||
+          localStorage.getItem(STORAGE_KEYS.GAS_URL_BACKUP_1) ||
+          sessionStorage.getItem(STORAGE_KEYS.GAS_URL_BACKUP_2) ||
+          (typeof window.name === 'string' && window.name.startsWith('GAS_URL:') ? window.name.slice(8) : '');
+        if (stored && stored.startsWith('https://script.google.com/')) {
+          return stored;
+        }
+      } catch (e) {}
+
+      return DEFAULT_GAS_URL;
+    }
+
+    function loadStateFromStorage() {
+      gasUrl = resolveInitialGasUrl();
+      persistGasUrlEverywhere(gasUrl);
+      try {
+        const savedAuto = localStorage.getItem(STORAGE_KEYS.AUTO_SYNC);
+        if (savedAuto !== null) autoSyncEnabled = savedAuto === 'true';
+
+        const savedPending = localStorage.getItem(STORAGE_KEYS.PENDING_SYNC);
+        if (savedPending) {
+          pendingSyncPayload = JSON.parse(savedPending);
+        }
+
+        const savedLastSync = localStorage.getItem(STORAGE_KEYS.LAST_SYNC_AT);
+        if (savedLastSync) lastSuccessfulSyncAt = savedLastSync;
+
+        const savedPeriod = localStorage.getItem(STORAGE_KEYS.PERIOD);
+        if (savedPeriod) selectedHeaderPeriod = savedPeriod;
+
+        const savedMasters = localStorage.getItem(STORAGE_KEYS.MASTERS);
+        if (savedMasters) {
+          masters = normalizeMastersShape(JSON.parse(savedMasters));
+        }
+
+        const savedProfile = localStorage.getItem(STORAGE_KEYS.COMPANY_PROFILE);
+        if (savedProfile) {
+          companyProfile = { ...companyProfile, ...JSON.parse(savedProfile) };
+        }
+
+        const savedOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
+        if (savedOrders) {
+          const parsed = JSON.parse(savedOrders);
+          if (Array.isArray(parsed)) {
+            orders = ensureUniqueOrderIds(parsed.map(normalizeOrderRecord));
+          }
+        }
+      } catch (e) {
+        console.warn('Storage load warning:', e);
+      }
+    }
+
+    function savePendingSyncQueue(payload) {
+      pendingSyncPayload = payload;
+      try {
+        if (payload) {
+          localStorage.setItem(STORAGE_KEYS.PENDING_SYNC, JSON.stringify(payload));
+        } else {
+          localStorage.removeItem(STORAGE_KEYS.PENDING_SYNC);
+        }
+      } catch (e) {}
+    }
+
+    function recordSuccessfulSyncTime() {
+      const now = new Date();
+      lastSuccessfulSyncAt = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      try {
+        localStorage.setItem(STORAGE_KEYS.LAST_SYNC_AT, lastSuccessfulSyncAt);
       } catch (e) {}
     }
 
@@ -3842,46 +3935,85 @@ function createJsonResponse(obj) {
     }
 
     async function fetchFromGoogleSheets(manualNotify = false) {
-      if (!gasUrl || isSyncingNow) return;
+      if (!gasUrl) gasUrl = resolveInitialGasUrl();
+      if (!gasUrl) return;
+
+      // スタック防止：25秒以上同期中のまま固まっていたら強制リセット
+      if (isSyncingNow && (Date.now() - syncStartedAt > 25000)) {
+        isSyncingNow = false;
+      }
+      if (isSyncingNow) return;
+
       isSyncingNow = true;
+      syncStartedAt = Date.now();
       setSyncStatus('syncing', '取得中...');
 
-      try {
-        const sep = gasUrl.includes('?') ? '&' : '?';
-        const res = await fetch(`${gasUrl}${sep}action=get_all&_t=${Date.now()}`, {
-          method: 'GET',
-          redirect: 'follow'
-        });
-        const text = await res.text();
-        let data = null;
+      const maxAttempts = 3;
+      let fetchedOrders = null;
+
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 12000);
         try {
-          data = JSON.parse(text);
-        } catch (parseErr) {
-          throw new Error('JSON以外の応答が返されました');
+          const sep = gasUrl.includes('?') ? '&' : '?';
+          const res = await fetch(`${gasUrl}${sep}action=get_all&_t=${Date.now()}`, {
+            method: 'GET',
+            redirect: 'follow',
+            signal: controller.signal
+          });
+          clearTimeout(timeoutId);
+          const text = await res.text();
+          let data = null;
+          try {
+            data = JSON.parse(text);
+          } catch (parseErr) {
+            throw new Error('JSON以外の応答が返されました');
+          }
+
+          const incoming = Array.isArray(data) ? data : (Array.isArray(data.orders) ? data.orders : null);
+          if (incoming) {
+            fetchedOrders = incoming;
+            break;
+          } else {
+            break;
+          }
+        } catch (err) {
+          clearTimeout(timeoutId);
+          console.warn(`Fetch attempt ${attempt}/${maxAttempts} warning:`, err);
+          if (attempt < maxAttempts) {
+            await new Promise(r => setTimeout(r, 1200 * attempt));
+          }
         }
+      }
 
-        const incoming = Array.isArray(data) ? data : (Array.isArray(data.orders) ? data.orders : null);
-
-        if (incoming) {
-          orders = ensureUniqueOrderIds(incoming.map(normalizeOrderRecord));
-          syncOrdersToMasters(false);
-          saveStateToStorage();
-          refreshAllUI();
-          setSyncStatus('ok', `同期済 (${orders.length}件)`);
+      try {
+        if (fetchedOrders) {
+          // 未送信キューが残っている場合は上書きせず、先にキューを再送する
+          if (pendingSyncPayload && Array.isArray(pendingSyncPayload.orders)) {
+            setSyncStatus('syncing', '未送信データを再送中...');
+            await flushPendingSyncQueue(false);
+          } else {
+            orders = ensureUniqueOrderIds(fetchedOrders.map(normalizeOrderRecord));
+            syncOrdersToMasters(false);
+            saveStateToStorage();
+            refreshAllUI();
+          }
+          recordSuccessfulSyncTime();
+          setSyncStatus('ok', `常時接続中 (${orders.length}件・${lastSuccessfulSyncAt})`);
           if (manualNotify) {
             showToast(`スプレッドシートから ${orders.length}件 を取得しました`, 'success');
           }
         } else {
-          setSyncStatus('ok', '接続済');
-        }
-      } catch (err) {
-        console.warn('Fetch from GAS warning:', err);
-        setSyncStatus('ok', '接続待機');
-        if (manualNotify) {
-          showToast('スプレッドシートからの取得に失敗しました。連携設定のURLとデプロイ権限をご確認ください。', 'error');
+          // 接続設定は維持したまま状態を表示（未設定に戻さない）
+          const suffix = lastSuccessfulSyncAt ? `・最終 ${lastSuccessfulSyncAt}` : '';
+          setSyncStatus('ok', `連携維持中 (${orders.length}件${suffix})`);
+          if (manualNotify) {
+            showToast('スプレッドシートとの通信が一時遅延しました（設定は保持されています）。再試行してください。', 'warning');
+          }
         }
       } finally {
         isSyncingNow = false;
+        syncStartedAt = 0;
       }
     }
 
@@ -3899,29 +4031,140 @@ function createJsonResponse(obj) {
       syncAllToGoogleSheets(true);
     }
 
+    async function postOrdersWithRetry(sortedOrders, maxAttempts = 3) {
+      if (!gasUrl) gasUrl = resolveInitialGasUrl();
+      if (!gasUrl) return false;
+
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 15000);
+        try {
+          await fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'sync_all', orders: sortedOrders }),
+            signal: controller.signal
+          });
+          clearTimeout(timeoutId);
+          return true;
+        } catch (err) {
+          clearTimeout(timeoutId);
+          console.warn(`Sync attempt ${attempt}/${maxAttempts} warning:`, err);
+          if (attempt < maxAttempts) {
+            await new Promise(r => setTimeout(r, 1500 * Math.pow(2, attempt - 1)));
+          }
+        }
+      }
+      return false;
+    }
+
+    async function flushPendingSyncQueue(notifyOnSuccess = false) {
+      if (!pendingSyncPayload || !Array.isArray(pendingSyncPayload.orders)) return true;
+      if (!navigator.onLine) {
+        setSyncStatus('error', 'オフライン待機中（未送信保護）');
+        return false;
+      }
+      setSyncStatus('syncing', '未送信キュー再送中...');
+      const ok = await postOrdersWithRetry(pendingSyncPayload.orders, 3);
+      if (ok) {
+        const count = pendingSyncPayload.orders.length;
+        savePendingSyncQueue(null);
+        recordSuccessfulSyncTime();
+        setSyncStatus('ok', `常時接続中 (${count}件・${lastSuccessfulSyncAt})`);
+        if (notifyOnSuccess) {
+          showToast(`未送信だった ${count}件 をスプレッドシートへ自動反映しました`, 'success');
+        }
+        return true;
+      } else {
+        setSyncStatus('error', '再送待機中（自動リトライ）');
+        schedulePendingRetry();
+        return false;
+      }
+    }
+
+    function schedulePendingRetry() {
+      if (retryTimerId) clearTimeout(retryTimerId);
+      retryTimerId = setTimeout(() => {
+        flushPendingSyncQueue(true);
+      }, 15000);
+    }
+
     async function syncAllToGoogleSheets(manualNotify = false) {
+      if (!gasUrl) gasUrl = resolveInitialGasUrl();
       if (!gasUrl) return;
       setSyncStatus('syncing', '送信中...');
       const sortedOrders = [...orders].sort(compareOrders);
 
-      try {
-        await fetch(gasUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'sync_all', orders: sortedOrders })
-        });
-        setSyncStatus('ok', `反映済 (${sortedOrders.length}件)`);
+      // 送信前に未送信キューへ退避し、通信断でもデータ消失を防止
+      savePendingSyncQueue({ action: 'sync_all', orders: sortedOrders, queuedAt: Date.now() });
+
+      const ok = await postOrdersWithRetry(sortedOrders, 3);
+      if (ok) {
+        savePendingSyncQueue(null);
+        recordSuccessfulSyncTime();
+        setSyncStatus('ok', `常時接続中 (${sortedOrders.length}件・${lastSuccessfulSyncAt})`);
         if (manualNotify) {
           showToast(`スプレッドシートへ ${sortedOrders.length}件 を反映しました`, 'success');
         }
-      } catch (err) {
-        console.warn('Sync to GAS warning:', err);
-        setSyncStatus('error', '送信エラー');
+      } else {
+        setSyncStatus('error', '再送待機中（オフライン保護）');
+        schedulePendingRetry();
         if (manualNotify) {
-          showToast('スプレッドシートへの送信に失敗しました', 'error');
+          showToast('通信が一時不安定なため未送信キューに保護しました。回線復帰後に自動で再送します。', 'warning');
         }
       }
+    }
+
+    function startConnectionKeepAlive() {
+      if (heartbeatTimerId) clearInterval(heartbeatTimerId);
+
+      // 60秒ごとの安全な死活監視＆未送信キュー自動処理
+      heartbeatTimerId = setInterval(() => {
+        persistGasUrlEverywhere(gasUrl);
+        if (pendingSyncPayload) {
+          flushPendingSyncQueue(true);
+        } else if (document.visibilityState === 'visible' && !isEditingOrInputting()) {
+          fetchFromGoogleSheets(false);
+        }
+      }, 60000);
+
+      // オンライン復帰時に即座に未送信キューを自動再送
+      window.addEventListener('online', () => {
+        persistGasUrlEverywhere(gasUrl);
+        if (pendingSyncPayload) {
+          flushPendingSyncQueue(true);
+        } else {
+          fetchFromGoogleSheets(false);
+        }
+      });
+
+      window.addEventListener('offline', () => {
+        setSyncStatus('error', 'オフライン（入力保護中）');
+      });
+
+      // 別タブ・別アプリから画面に戻った際に自動再接続
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          persistGasUrlEverywhere(gasUrl);
+          if (pendingSyncPayload) {
+            flushPendingSyncQueue(true);
+          } else if (!isEditingOrInputting()) {
+            fetchFromGoogleSheets(false);
+          }
+        }
+      });
+    }
+
+    function isEditingOrInputting() {
+      const editOpen = document.getElementById('editModal')?.classList.contains('is-open');
+      const pasteOpen = document.getElementById('excelPasteModal')?.classList.contains('is-open');
+      if (editOpen || pasteOpen) return true;
+      const active = document.activeElement;
+      if (active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName)) {
+        return true;
+      }
+      return false;
     }
 
     async function triggerRemoteRepairHashes() {
@@ -3951,8 +4194,15 @@ function createJsonResponse(obj) {
         }
       });
 
-      // 起動時にスプレッドシートから自動取得
-      fetchFromGoogleSheets(false);
+      // 常時接続維持（死活監視・自動リトライ・復帰同期）を開始
+      startConnectionKeepAlive();
+
+      // 起動時に未送信キューがあれば優先再送、なければスプレッドシートから自動取得
+      if (pendingSyncPayload) {
+        flushPendingSyncQueue(true);
+      } else {
+        fetchFromGoogleSheets(false);
+      }
     }
 
     if (document.readyState === 'loading') {
