@@ -1081,7 +1081,7 @@
 
     const DEFAULT_MASTERS = {
       consignors: ['(株)ユナイト', '(株)PUSH', '(株)ポッシブル'],
-      clients: ['アツ姫', 'でちゃう', 'パチ7', 'スロパチ', 'ジャンバリ', 'その他'],
+      clients: ['アツ姫', 'でちゃう', 'パチ7', 'スロパチ', 'ジャンバリ', '(株)PUSH', 'その他'],
       staff: ['未定'],
       talents: [],
       types: ['取材', 'アテンド', 'ディレクター', '販売会'],
@@ -1407,6 +1407,17 @@
       return map[s] || s;
     }
 
+    function normalizeClientName(val) {
+      const s = String(val ?? '').trim();
+      if (!s) return '';
+      const map = {
+        'PUSH': '(株)PUSH',
+        '株式会社PUSH': '(株)PUSH',
+        '（株）PUSH': '(株)PUSH'
+      };
+      return map[s] || s;
+    }
+
     function showToast(message, type = 'info') {
       const container = document.getElementById('toastContainer');
       if (!container) return;
@@ -1498,7 +1509,7 @@
         id: String(raw.id || raw['管理ID'] || generateOrderId()).trim(),
         status,
         consignor: normalizeConsignorName(raw.consignor ?? raw['委託元'] ?? ''),
-        client: String(raw.client ?? raw['依頼元'] ?? '').trim(),
+        client: normalizeClientName(raw.client ?? raw['依頼元'] ?? ''),
         date: dateStr,
         type: String(raw.type ?? raw['種別'] ?? '').trim(),
         company: String(raw.company ?? raw['企業名'] ?? '').trim(),
@@ -1527,8 +1538,9 @@
       if (!raw || typeof raw !== 'object') return base;
       const mergeStrArr = (a, b) => Array.from(new Set([...(a || []), ...(b || [])].map(v => String(v || '').trim()).filter(Boolean)));
       const normalizedConsignors = (raw.consignors || []).map(normalizeConsignorName);
+      const normalizedClients = (raw.clients || []).map(normalizeClientName);
       base.consignors = mergeStrArr(base.consignors, normalizedConsignors);
-      base.clients = mergeStrArr(base.clients, raw.clients);
+      base.clients = mergeStrArr(base.clients, normalizedClients);
       base.staff = mergeStrArr(base.staff, raw.staff);
       base.talents = mergeStrArr(base.talents, raw.talents);
       base.types = mergeStrArr(base.types, raw.types);
@@ -1653,62 +1665,6 @@
       try {
         localStorage.setItem(STORAGE_KEYS.LAST_SYNC_AT, lastSuccessfulSyncAt);
       } catch (e) {}
-    }
-
-    function resolveInitialGasUrl() {
-      try {
-        const hash = window.location.hash || '';
-        const match = hash.match(/gas=([^&]+)/);
-        if (match && match[1]) {
-          const decoded = decodeURIComponent(match[1]);
-          if (decoded.startsWith('https://script.google.com/')) {
-            return decoded;
-          }
-        }
-      } catch (e) {}
-
-      try {
-        const stored =
-          localStorage.getItem(STORAGE_KEYS.GAS_URL) ||
-          localStorage.getItem(STORAGE_KEYS.GAS_URL_BACKUP_1) ||
-          sessionStorage.getItem(STORAGE_KEYS.GAS_URL_BACKUP_2);
-        if (stored && stored.startsWith('https://script.google.com/')) {
-          return stored;
-        }
-      } catch (e) {}
-
-      return DEFAULT_GAS_URL;
-    }
-
-    function loadStateFromStorage() {
-      gasUrl = resolveInitialGasUrl();
-      try {
-        const savedAuto = localStorage.getItem(STORAGE_KEYS.AUTO_SYNC);
-        if (savedAuto !== null) autoSyncEnabled = savedAuto === 'true';
-
-        const savedPeriod = localStorage.getItem(STORAGE_KEYS.PERIOD);
-        if (savedPeriod) selectedHeaderPeriod = savedPeriod;
-
-        const savedMasters = localStorage.getItem(STORAGE_KEYS.MASTERS);
-        if (savedMasters) {
-          masters = normalizeMastersShape(JSON.parse(savedMasters));
-        }
-
-        const savedProfile = localStorage.getItem(STORAGE_KEYS.COMPANY_PROFILE);
-        if (savedProfile) {
-          companyProfile = { ...companyProfile, ...JSON.parse(savedProfile) };
-        }
-
-        const savedOrders = localStorage.getItem(STORAGE_KEYS.ORDERS);
-        if (savedOrders) {
-          const parsed = JSON.parse(savedOrders);
-          if (Array.isArray(parsed)) {
-            orders = ensureUniqueOrderIds(parsed.map(normalizeOrderRecord));
-          }
-        }
-      } catch (e) {
-        console.warn('Storage load warning:', e);
-      }
     }
 
     function saveStateToStorage() {
@@ -2345,7 +2301,7 @@
       e.preventDefault();
       const status = document.getElementById('newStatus').value || '確定';
       const consignor = normalizeConsignorName(document.getElementById('newConsignorInput').value || document.getElementById('newConsignorSelect').value || '');
-      const client = (document.getElementById('newClientInput').value || document.getElementById('newClientSelect').value || '').trim();
+      const client = normalizeClientName(document.getElementById('newClientInput').value || document.getElementById('newClientSelect').value || '');
       const date = normalizeClientDate(document.getElementById('newDate').value);
       const type = document.getElementById('newType').value.trim();
       const company = (document.getElementById('newCompanyInput').value || document.getElementById('newCompanySelect').value || '').trim();
@@ -2498,7 +2454,7 @@
         id,
         status: document.getElementById('editStatus').value,
         consignor: document.getElementById('editConsignor').value,
-        client: document.getElementById('editClient').value,
+        client: normalizeClientName(document.getElementById('editClient').value),
         date: document.getElementById('editDate').value,
         type: document.getElementById('editType').value,
         company: document.getElementById('editCompany').value,
@@ -3095,7 +3051,7 @@
         const single = orders.find(o => o.id === invoiceSingleOrderId);
         if (single) {
           targetItems = [single];
-          recipientName = single.client || single.consignor || single.company || 'お取引先';
+          recipientName = normalizeClientName(single.client) || normalizeConsignorName(single.consignor) || single.company || 'お取引先';
           periodLabel = formatDateWithWeekday(single.date);
         }
       } else {
@@ -3109,7 +3065,12 @@
         targetItems = orders.filter(o => {
           if (!normalizeClientDate(o.date).startsWith(ym)) return false;
           if (stMode === 'confirmed' && o.status !== '確定') return false;
-          return String(o[field] || '').trim() === recipientName;
+          const targetVal = field === 'client'
+            ? normalizeClientName(o.client)
+            : field === 'consignor'
+              ? normalizeConsignorName(o.consignor)
+              : String(o[field] || '').trim();
+          return targetVal === recipientName;
         }).sort(compareOrders);
       }
 
@@ -3699,9 +3660,10 @@ function ensureSheetManagementIds(sheet) {
 
 function doGet(e) {
   var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'get_all';
+  var callback = (e && e.parameter && e.parameter.callback) ? String(e.parameter.callback).replace(/[^a-zA-Z0-9_$.]/g, '') : '';
   if (action === 'repair_hashes') {
     var fixed = fixSheetDates();
-    return createJsonResponse({ status: 'ok', fixed: fixed });
+    return createJsonResponse({ status: 'ok', fixed: fixed }, callback);
   }
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName('受注管理') || ss.getSheets()[0];
@@ -3754,7 +3716,7 @@ function doGet(e) {
       });
     }
   }
-  return createJsonResponse({ status: 'ok', orders: orders });
+  return createJsonResponse({ status: 'ok', sheetName: sheet.getName(), orders: orders }, callback);
 }
 
 function doPost(e) {
@@ -3856,8 +3818,12 @@ function normalizeGasDate(val, disp) {
   return '';
 }
 
-function createJsonResponse(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+function createJsonResponse(obj, callback) {
+  var json = JSON.stringify(obj);
+  if (callback) {
+    return ContentService.createTextOutput(callback + '(' + json + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
 }`;
     }
 
@@ -3871,6 +3837,58 @@ function createJsonResponse(obj) {
         state === 'error' ? 'bg-rose-500' :
         'bg-emerald-500'
       );
+    }
+
+    function updateSyncDiagnosticBanner(htmlContent) {
+      const banner = document.getElementById('syncDiagnosticBanner');
+      if (!banner) return;
+      if (!htmlContent) {
+        banner.classList.add('hidden');
+        banner.innerHTML = '';
+      } else {
+        banner.innerHTML = htmlContent;
+        banner.classList.remove('hidden');
+      }
+    }
+
+    function fetchViaJsonp(url, timeoutMs = 12000) {
+      return new Promise((resolve, reject) => {
+        const cbName = '__gasJsonpCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+        const script = document.createElement('script');
+        let settled = false;
+
+        const cleanup = () => {
+          if (script.parentNode) script.parentNode.removeChild(script);
+          try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+        };
+
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new Error('JSONPタイムアウト'));
+        }, timeoutMs);
+
+        window[cbName] = (payload) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          cleanup();
+          resolve(payload);
+        };
+
+        script.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          cleanup();
+          reject(new Error('JSONPスクリプト読込エラー'));
+        };
+
+        const sep = url.includes('?') ? '&' : '?';
+        script.src = `${url}${sep}action=get_all&callback=${cbName}&_t=${Date.now()}`;
+        document.body.appendChild(script);
+      });
     }
 
     function openSheetsModal() {
@@ -3948,10 +3966,11 @@ function createJsonResponse(obj) {
       syncStartedAt = Date.now();
       setSyncStatus('syncing', '取得中...');
 
-      const maxAttempts = 3;
       let fetchedOrders = null;
+      let lastErrorDetail = '';
 
-      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      // 1. 通常 fetch (GET) を最大2回試行
+      for (let attempt = 1; attempt <= 2; attempt++) {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 12000);
         try {
@@ -3967,27 +3986,60 @@ function createJsonResponse(obj) {
           try {
             data = JSON.parse(text);
           } catch (parseErr) {
-            throw new Error('JSON以外の応答が返されました');
+            const snippet = text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+            lastErrorDetail = snippet.includes('ログイン') || snippet.includes('Sign in')
+              ? 'GASのアクセス権限が「全員」になっていません（Googleログイン画面が返されています）'
+              : `JSON以外の応答を受信しました: ${snippet || '空応答'}`;
+            break;
           }
 
-          const incoming = Array.isArray(data) ? data : (Array.isArray(data.orders) ? data.orders : null);
+          if (data && data.status === 'error') {
+            lastErrorDetail = `GASエラー: ${data.message || '詳細不明'}`;
+            break;
+          }
+
+          const incoming = Array.isArray(data)
+            ? data
+            : (Array.isArray(data?.orders) ? data.orders : (Array.isArray(data?.data) ? data.data : null));
           if (incoming) {
             fetchedOrders = incoming;
             break;
           } else {
+            lastErrorDetail = 'GASから「orders」配列が返却されませんでした（GASコードの更新・新バージョンデプロイが必要です）';
             break;
           }
         } catch (err) {
           clearTimeout(timeoutId);
-          console.warn(`Fetch attempt ${attempt}/${maxAttempts} warning:`, err);
-          if (attempt < maxAttempts) {
-            await new Promise(r => setTimeout(r, 1200 * attempt));
+          lastErrorDetail = err?.name === 'AbortError'
+            ? '通信がタイムアウトしました（12秒）'
+            : `通信ブロックまたはネットワークエラー (${err?.message || 'CORS'})`;
+          if (attempt < 2) {
+            await new Promise(r => setTimeout(r, 1000));
+          }
+        }
+      }
+
+      // 2. fetch が CORS/iFrame 制限で失敗した場合の JSONP フォールバック
+      if (!fetchedOrders) {
+        try {
+          const jsonpData = await fetchViaJsonp(gasUrl, 12000);
+          const incoming = Array.isArray(jsonpData)
+            ? jsonpData
+            : (Array.isArray(jsonpData?.orders) ? jsonpData.orders : (Array.isArray(jsonpData?.data) ? jsonpData.data : null));
+          if (incoming) {
+            fetchedOrders = incoming;
+            lastErrorDetail = '';
+          }
+        } catch (jsonpErr) {
+          if (!lastErrorDetail) {
+            lastErrorDetail = 'JSONPフォールバック取得も失敗しました';
           }
         }
       }
 
       try {
         if (fetchedOrders) {
+          updateSyncDiagnosticBanner('');
           // 未送信キューが残っている場合は上書きせず、先にキューを再送する
           if (pendingSyncPayload && Array.isArray(pendingSyncPayload.orders)) {
             setSyncStatus('syncing', '未送信データを再送中...');
@@ -4004,11 +4056,21 @@ function createJsonResponse(obj) {
             showToast(`スプレッドシートから ${orders.length}件 を取得しました`, 'success');
           }
         } else {
-          // 接続設定は維持したまま状態を表示（未設定に戻さない）
           const suffix = lastSuccessfulSyncAt ? `・最終 ${lastSuccessfulSyncAt}` : '';
-          setSyncStatus('ok', `連携維持中 (${orders.length}件${suffix})`);
+          setSyncStatus('error', `取得失敗 (${orders.length}件保持${suffix})`);
           if (manualNotify) {
-            showToast('スプレッドシートとの通信が一時遅延しました（設定は保持されています）。再試行してください。', 'warning');
+            updateSyncDiagnosticBanner(`
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <strong class="text-rose-700">スプレッドシートからの取得に失敗しました：</strong>
+                  <span>${escapeHtml(lastErrorDetail || '接続先URLまたはGASデプロイ設定を確認してください')}</span>
+                </div>
+                <button type="button" onclick="openSheetsModal()" class="px-3 py-1 rounded-lg bg-amber-600 text-white font-bold hover:bg-amber-700 shrink-0">
+                  連携設定・GASコードを確認
+                </button>
+              </div>
+            `);
+            showToast('スプレッドシートからの取得に失敗しました。画面上部の案内をご確認ください。', 'error');
           }
         }
       } finally {
@@ -4035,25 +4097,47 @@ function createJsonResponse(obj) {
       if (!gasUrl) gasUrl = resolveInitialGasUrl();
       if (!gasUrl) return false;
 
+      const bodyStr = JSON.stringify({ action: 'sync_all', orders: sortedOrders });
+
       for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 15000);
         try {
-          await fetch(gasUrl, {
+          // まず通常CORSモードで応答内容（status: ok）を検証
+          const res = await fetch(gasUrl, {
             method: 'POST',
-            mode: 'no-cors',
+            redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'sync_all', orders: sortedOrders }),
+            body: bodyStr,
             signal: controller.signal
           });
           clearTimeout(timeoutId);
-          return true;
+          const text = await res.text();
+          try {
+            const parsed = JSON.parse(text);
+            if (parsed && parsed.status === 'ok') {
+              return true;
+            }
+          } catch (e) {
+            // リダイレクト等でJSONが読めない場合は no-cors フォールバックへ
+          }
         } catch (err) {
           clearTimeout(timeoutId);
-          console.warn(`Sync attempt ${attempt}/${maxAttempts} warning:`, err);
-          if (attempt < maxAttempts) {
-            await new Promise(r => setTimeout(r, 1500 * Math.pow(2, attempt - 1)));
+          // iFrame等でのCORS制限時は no-cors で送信実行
+          try {
+            await fetch(gasUrl, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: bodyStr
+            });
+            return true;
+          } catch (noCorsErr) {
+            console.warn(`Sync attempt ${attempt}/${maxAttempts} warning:`, noCorsErr);
           }
+        }
+        if (attempt < maxAttempts) {
+          await new Promise(r => setTimeout(r, 1500 * Math.pow(2, attempt - 1)));
         }
       }
       return false;
