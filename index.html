@@ -88,7 +88,16 @@
               受
             </div>
             <div>
-              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-tight">受注管理システム</h1>
+              <span class="text-slate-500">支払報酬(税抜):</span>
+              <span id="newCalcPayReward" class="font-bold text-slate-800 ml-1">¥0</span>
+            </div>
+            <div>
+              <span class="text-slate-500">支払経費(税抜):</span>
+              <span id="newCalcPayExpense" class="font-bold text-slate-800 ml-1">¥0</span>
+            </div>
+            <div>
+              <span class="text-slate-500">支払総額(税抜/税込):</span>
+              <span id="newCalcPayTotal" class="font-extrabold text-rose-600 ml-1">¥0 / ¥0</span>
             </div>
           </div>
 
@@ -640,7 +649,7 @@
             <input type="number" id="editPayRewardExTax" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
           </div>
           <div>
-            <label class="block text-[10px] font-bold text-slate-700 mb-1">支払経費(税込)</label>
+            <label class="block text-[10px] font-bold text-slate-700 mb-1">支払経費(税抜)</label>
             <input type="number" id="editPayExpenseExTax" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
           </div>
           <div class="col-span-2 sm:col-span-1">
@@ -1258,10 +1267,9 @@
       const payRewardEx = raw.payRewardExTax !== undefined && raw.payRewardExTax !== '' && raw.payRewardExTax !== null
         ? toInt(raw.payRewardExTax)
         : Math.round(reward / 1.1);
-      const payExpenseInc = raw.payExpenseExTax !== undefined && raw.payExpenseExTax !== '' && raw.payExpenseExTax !== null
+      const payExpenseEx = raw.payExpenseExTax !== undefined && raw.payExpenseExTax !== '' && raw.payExpenseExTax !== null
         ? toInt(raw.payExpenseExTax)
-        : expenseSum;
-      const payExpenseEx = Math.round(payExpenseInc / 1.1);
+        : Math.round(expenseSum / 1.1);
       const payTotalEx = raw.payTotalExTax !== undefined && raw.payTotalExTax !== '' && raw.payTotalExTax !== null
         ? toInt(raw.payTotalExTax)
         : (payRewardEx + payExpenseEx);
@@ -1279,7 +1287,7 @@
         billingExTax: raw.billingExTax !== undefined && raw.billingExTax !== '' && raw.billingExTax !== null ? toInt(raw.billingExTax) : defaultBillingEx,
         billingIncTax: raw.billingIncTax !== undefined && raw.billingIncTax !== '' && raw.billingIncTax !== null ? toInt(raw.billingIncTax) : defaultBillingInc,
         payRewardExTax: payRewardEx,
-        payExpenseExTax: payExpenseInc,
+        payExpenseExTax: payExpenseEx,
         payTotalExTax: payTotalEx,
         payTotalIncTax: payTotalInc
       };
@@ -1454,15 +1462,21 @@
         otherExpense: document.getElementById(prefix + 'OtherExpense')?.value
       };
       const calc = calculateOrderAmounts(raw);
+      const setText = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      };
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      };
       if (prefix === 'new') {
-        const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-        setTxt('newCalcBillingEx', formatCurrency(calc.billingExTax));
-        setTxt('newCalcBillingInc', formatCurrency(calc.billingIncTax));
-        setTxt('newCalcPayReward', formatCurrency(calc.payRewardExTax));
-        setTxt('newCalcPayExpense', formatCurrency(calc.payExpenseExTax));
-        setTxt('newCalcPayTotal', `${formatCurrency(calc.payTotalExTax)} / ${formatCurrency(calc.payTotalIncTax)}`);
+        setText('newCalcBillingEx', formatCurrency(calc.billingExTax));
+        setText('newCalcBillingInc', formatCurrency(calc.billingIncTax));
+        setText('newCalcPayReward', formatCurrency(calc.payRewardExTax));
+        setText('newCalcPayExpense', formatCurrency(calc.payExpenseExTax));
+        setText('newCalcPayTotal', `${formatCurrency(calc.payTotalExTax)} / ${formatCurrency(calc.payTotalIncTax)}`);
       } else if (prefix === 'edit') {
-        const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
         setVal('editBillingExTax', calc.billingExTax);
         setVal('editBillingIncTax', calc.billingIncTax);
         setVal('editPayRewardExTax', calc.payRewardExTax);
@@ -2441,7 +2455,7 @@
         '管理ID', 'ステータス', '委託元', '依頼元', '実施日', '種別',
         '企業名', '店舗名', '演者名または取材名', '担当者',
         '報酬(税抜)', '交通費', 'ガソリン代', '高速代', '昼食代8%', '昼食代10%', 'その他経費',
-        '請求金額(税抜)', '請求金額(税込)', '支払報酬(税抜)', '支払経費(税込)', '支払総額(税抜)', '支払総額(税込)', '特記事項'
+        '請求金額(税抜)', '請求金額(税込)', '支払報酬(税抜)', '支払経費(税抜)', '支払総額(税抜)', '支払総額(税込)', '特記事項'
       ];
       const rows = list.map(o => [
         o.id, o.status, o.consignor, o.client, o.date, o.type,
@@ -2818,7 +2832,7 @@
                 <input type="number" value="${toInt(row.payRewardExTax)}" oninput="updateStatementDetailRow(${idx}, 'payRewardExTax', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-extrabold text-right" />
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500">支払経費(税込)</label>
+                <label class="block text-[9px] font-bold text-slate-500">支払経費(税抜)</label>
                 <input type="number" value="${toInt(row.payExpenseExTax)}" oninput="updateStatementDetailRow(${idx}, 'payExpenseExTax', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-extrabold text-right" />
               </div>
             </div>
@@ -2948,8 +2962,7 @@
       });
 
       const totalCount = dRows.length;
-      const sumPayExpenseEx = Math.round(sumPayExpense / 1.1);
-      const sumPayTotalEx = sumPayReward + sumPayExpenseEx;
+      const sumPayTotalEx = sumPayReward + sumPayExpense;
       const base10 = Math.max(0, sumPayTotalEx - sumBase8);
       const tax10 = Math.round(base10 * 0.10);
       const tax8 = Math.round(sumBase8 * 0.08);
@@ -3028,7 +3041,7 @@
                   <th class="border border-slate-500 py-1 px-2 w-[14%]">アテンド</th>
                   <th class="border border-slate-500 py-1 px-2 w-[14%]">計</th>
                   <th class="border border-slate-500 py-1 px-2 w-[19%]">支払報酬<br><span class="text-[10px]">(税抜)</span></th>
-                  <th class="border border-slate-500 py-1 px-2 w-[19%]">支払経費<br><span class="text-[10px]">(税込)</span></th>
+                  <th class="border border-slate-500 py-1 px-2 w-[19%]">支払経費<br><span class="text-[10px]">(税抜)</span></th>
                   <th class="border border-slate-500 py-1 px-2 w-[20%]">支払合計<br><span class="text-[10px]">(税抜)</span></th>
                 </tr>
               </thead>
@@ -3076,7 +3089,7 @@
                 <th class="border border-slate-500 py-1.5 px-2 w-[23%]">店舗名</th>
                 <th class="border border-slate-500 py-1.5 px-2 w-[22%]">演者名または取材名</th>
                 <th class="border border-slate-500 py-1.5 px-1.5 w-[11%] leading-tight">支払報酬<br><span class="text-[9px]">(税抜)</span></th>
-                <th class="border border-slate-500 py-1.5 px-1.5 w-[11%] leading-tight">支払経費<br><span class="text-[9px]">(税込)</span></th>
+                <th class="border border-slate-500 py-1.5 px-1.5 w-[11%] leading-tight">支払経費<br><span class="text-[9px]">(税抜)</span></th>
               </tr>
             </thead>
             <tbody>
@@ -3460,7 +3473,7 @@ const SHEET_HEADERS = [
   '管理ID', 'ステータス', '委託元', '依頼元', '実施日', '種別',
   '企業名', '店舗名', '演者名または取材名', '担当者',
   '報酬(税抜)', '交通費', 'ガソリン代', '高速代', '昼食代8%', '昼食代10%', 'その他経費',
-  '請求金額(税抜)', '請求金額(税込)', '支払報酬(税抜)', '支払経費(税込)', '支払総額(税抜)', '支払総額(税込)', '特記事項'
+  '請求金額(税抜)', '請求金額(税込)', '支払報酬(税抜)', '支払経費(税抜)', '支払総額(税抜)', '支払総額(税込)', '特記事項'
 ];
 
 function onOpen() {
