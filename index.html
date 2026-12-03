@@ -339,7 +339,7 @@
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">昼食代(10%)</label>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">昼食代10%</label>
               <input type="number" id="newLunch10" oninput="recalcFormAmounts('new')" placeholder="0" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
             </div>
 
@@ -624,7 +624,7 @@
             <input type="number" id="editLunch8" oninput="recalcFormAmounts('edit')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">昼食代(10%)</label>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">昼食代10%</label>
             <input type="number" id="editLunch10" oninput="recalcFormAmounts('edit')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
           </div>
           <div>
@@ -807,11 +807,11 @@
 
           <!-- 宛名・基本情報編集 -->
           <div class="bg-white rounded-xl border border-slate-200 p-3 space-y-2">
-            <div class="font-bold text-slate-700 text-[11px]">宛名・タイトル・備考</div>
+            <div class="font-bold text-slate-700 text-[11px]">宛名・No.・支払期限・振込先</div>
             <div class="grid grid-cols-3 gap-1.5">
               <div class="col-span-2">
                 <label class="block text-[10px] font-bold text-slate-500 mb-0.5">請求先 / 支払先 宛名</label>
-                <input type="text" id="invEditAddressee" oninput="syncInvoiceDraftMeta()" placeholder="例: (株)PUSH" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold" />
+                <input type="text" id="invEditAddressee" oninput="syncInvoiceDraftMeta()" placeholder="例: 株式会社ユナイト" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold" />
               </div>
               <div>
                 <label class="block text-[10px] font-bold text-slate-500 mb-0.5">敬称</label>
@@ -823,20 +823,46 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-1.5">
+            <div class="grid grid-cols-3 gap-1.5">
               <div>
                 <label class="block text-[10px] font-bold text-slate-500 mb-0.5">書類タイトル</label>
-                <input type="text" id="invEditDocTitle" oninput="syncInvoiceDraftMeta()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold" />
+                <input type="text" id="invEditDocTitle" oninput="syncInvoiceDraftMeta()" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-bold" />
               </div>
               <div>
-                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">対象期間表記</label>
-                <input type="text" id="invEditPeriodLabel" oninput="syncInvoiceDraftMeta()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold" />
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">No.</label>
+                <input type="text" id="invEditDocNo" oninput="syncInvoiceDraftMeta()" placeholder="D01-0068" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-mono font-bold" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">支払期限 / お支払日</label>
+                <input type="date" id="invEditDueDate" onchange="syncInvoiceDraftMeta()" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-bold" />
               </div>
             </div>
 
             <div>
-              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">備考・振込先案内</label>
-              <textarea id="invEditNote" rows="2" oninput="syncInvoiceDraftMeta()" placeholder="お振込先口座や支払い期日などの備考を入力" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"></textarea>
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">件名（対象年月分）</label>
+              <input type="text" id="invEditPeriodLabel" oninput="syncInvoiceDraftMeta()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold" />
+            </div>
+
+            <!-- 支払明細書専用調整欄（支払明細書選択時に表示） -->
+            <div id="invStatementAdjustBox" class="hidden grid-cols-2 gap-1.5 bg-sky-50/70 p-2 rounded-lg border border-sky-200">
+              <div>
+                <label class="block text-[10px] font-bold text-sky-900 mb-0.5">振込調整額 (-)</label>
+                <input type="number" id="invEditTransferAdj" oninput="syncInvoiceDraftMeta()" value="0" class="w-full rounded-lg border border-sky-300 bg-white px-2 py-1 text-xs font-bold text-right" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-sky-900 mb-0.5">その他調整額</label>
+                <input type="number" id="invEditOtherAdj" oninput="syncInvoiceDraftMeta()" value="0" class="w-full rounded-lg border border-sky-300 bg-white px-2 py-1 text-xs font-bold text-right" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">振込先口座（自動保存）</label>
+              <textarea id="invEditBankInfo" rows="2" oninput="saveInvoiceIssuerProfile()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs leading-snug"></textarea>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">備考欄 / 下部注記</label>
+              <textarea id="invEditNote" rows="2" oninput="syncInvoiceDraftMeta()" placeholder="備考欄に表示する内容があれば入力" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"></textarea>
             </div>
           </div>
 
@@ -851,22 +877,38 @@
                 <input type="text" id="invEditIssuerName" oninput="saveInvoiceIssuerProfile()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold" />
               </div>
               <div>
-                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">登録番号 (T番号)</label>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">登録番号</label>
                 <input type="text" id="invEditIssuerRegNo" oninput="saveInvoiceIssuerProfile()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono" />
               </div>
             </div>
-            <div>
-              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">住所・連絡先</label>
-              <input type="text" id="invEditIssuerAddress" oninput="saveInvoiceIssuerProfile()" placeholder="〒810-0001 福岡県福岡市..." class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
+            <div class="grid grid-cols-3 gap-1.5">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">郵便番号</label>
+                <input type="text" id="invEditIssuerZip" oninput="saveInvoiceIssuerProfile()" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
+              </div>
+              <div class="col-span-2">
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">住所</label>
+                <input type="text" id="invEditIssuerAddress" oninput="saveInvoiceIssuerProfile()" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <div class="col-span-2">
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">TEL & FAX</label>
+                <input type="text" id="invEditIssuerTel" oninput="saveInvoiceIssuerProfile()" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">担当</label>
+                <input type="text" id="invEditIssuerStaff" oninput="saveInvoiceIssuerProfile()" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-bold" />
+              </div>
             </div>
           </div>
 
           <!-- 明細行の直接編集・追加・削除 -->
           <div class="bg-white rounded-xl border border-slate-200 p-3 space-y-2">
             <div class="flex items-center justify-between">
-              <span class="font-bold text-slate-700 text-[11px]">明細行の編集（<span id="invDraftRowCount">0</span>件）</span>
+              <span class="font-bold text-slate-700 text-[11px]">摘要・明細行の編集（<span id="invDraftRowCount">0</span>件）</span>
               <button type="button" onclick="addInvoiceDraftItem()" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold hover:bg-indigo-700">
-                ＋ 明細行を追加
+                ＋ 行を追加
               </button>
             </div>
             <div id="invDraftItemsEditor" class="space-y-2 max-h-[320px] overflow-y-auto custom-scrollbar pr-1">
@@ -877,7 +919,7 @@
 
         <!-- A4プレビュー領域 -->
         <div class="flex-1 overflow-y-auto custom-scrollbar bg-slate-300/70 p-4 sm:p-6">
-          <div id="invoicePrintArea" class="bg-white max-w-[210mm] mx-auto shadow-lg p-6 sm:p-10 text-slate-900 rounded-sm">
+          <div id="invoicePrintArea" class="bg-white max-w-[210mm] mx-auto shadow-lg p-5 sm:p-8 text-slate-900 rounded-sm">
             <!-- JSで描画 -->
           </div>
         </div>
@@ -1032,16 +1074,25 @@
     let currentSingleInvoiceOrderId = null;
     let invoiceIssuerProfile = {
       name: '株式会社ドリームステージ',
-      regNo: 'T1234567890123',
-      address: ''
+      zip: '〒891-0102',
+      address: '鹿児島県鹿児島市星ヶ峯6丁目45番2号',
+      tel: '099-264-4354',
+      staff: '山本',
+      regNo: 'T9340001011292',
+      bankInfo: '鹿児島銀行　谷山支店（普）1103504\nカ）ドリームステージ'
     };
     let invoiceDraft = {
-      docTitle: '御 請 求 書',
+      docTitle: '請　求　書',
+      docNo: 'D01-0068',
       addressee: '',
       honorific: '御中',
       periodLabel: '',
+      dueDate: '',
       note: '',
-      items: []
+      transferAdj: 0,
+      otherAdj: 0,
+      items: [],
+      detailRows: []
     };
     let calendarYear = 2026;
     let calendarMonth = 11;
@@ -2394,7 +2445,7 @@
       const headers = [
         '管理ID', 'ステータス', '委託元', '依頼元', '実施日', '種別',
         '企業名', '店舗名', '演者名または取材名', '担当者',
-        '報酬(税抜)', '交通費', 'ガソリン代', '高速代', '昼食代8%', '昼食代(10%)', 'その他経費',
+        '報酬(税抜)', '交通費', 'ガソリン代', '高速代', '昼食代8%', '昼食代10%', 'その他経費',
         '請求金額(税抜)', '請求金額(税込)', '支払報酬(税抜)', '支払経費(税抜)', '支払総額(税抜)', '支払総額(税込)', '特記事項'
       ];
       const rows = list.map(o => [
@@ -2424,13 +2475,17 @@
     // =========================================================================
     function loadInvoiceIssuerProfile() {
       try {
-        const saved = localStorage.getItem('order_mgr_invoice_issuer_v1');
+        const saved = localStorage.getItem('order_mgr_invoice_issuer_v2');
         if (saved) {
           const parsed = JSON.parse(saved);
           invoiceIssuerProfile = {
             name: parsed.name || '株式会社ドリームステージ',
-            regNo: parsed.regNo || 'T1234567890123',
-            address: parsed.address || ''
+            zip: parsed.zip || '〒891-0102',
+            address: parsed.address || '鹿児島県鹿児島市星ヶ峯6丁目45番2号',
+            tel: parsed.tel || '099-264-4354',
+            staff: parsed.staff || '山本',
+            regNo: parsed.regNo || 'T9340001011292',
+            bankInfo: parsed.bankInfo || '鹿児島銀行　谷山支店（普）1103504\nカ）ドリームステージ'
           };
         }
       } catch (e) {}
@@ -2438,10 +2493,14 @@
 
     function saveInvoiceIssuerProfile() {
       invoiceIssuerProfile.name = document.getElementById('invEditIssuerName')?.value ?? invoiceIssuerProfile.name;
-      invoiceIssuerProfile.regNo = document.getElementById('invEditIssuerRegNo')?.value ?? invoiceIssuerProfile.regNo;
+      invoiceIssuerProfile.zip = document.getElementById('invEditIssuerZip')?.value ?? invoiceIssuerProfile.zip;
       invoiceIssuerProfile.address = document.getElementById('invEditIssuerAddress')?.value ?? invoiceIssuerProfile.address;
+      invoiceIssuerProfile.tel = document.getElementById('invEditIssuerTel')?.value ?? invoiceIssuerProfile.tel;
+      invoiceIssuerProfile.staff = document.getElementById('invEditIssuerStaff')?.value ?? invoiceIssuerProfile.staff;
+      invoiceIssuerProfile.regNo = document.getElementById('invEditIssuerRegNo')?.value ?? invoiceIssuerProfile.regNo;
+      invoiceIssuerProfile.bankInfo = document.getElementById('invEditBankInfo')?.value ?? invoiceIssuerProfile.bankInfo;
       try {
-        localStorage.setItem('order_mgr_invoice_issuer_v1', JSON.stringify(invoiceIssuerProfile));
+        localStorage.setItem('order_mgr_invoice_issuer_v2', JSON.stringify(invoiceIssuerProfile));
       } catch (e) {}
       renderInvoicePreview();
     }
@@ -2454,14 +2513,39 @@
       if (btn) btn.textContent = invoiceSidebarOpen ? '編集サイドバー: 表示中' : '編集サイドバーを開く';
     }
 
+    function getDefaultInvoiceDates(targetMonth) {
+      if (targetMonth && targetMonth !== 'ALL' && /^\d{4}-\d{2}$/.test(targetMonth)) {
+        const [y, m] = targetMonth.split('-').map(Number);
+        const lastDay = new Date(y, m, 0).getDate();
+        const issueDate = `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+        const nextY = m === 12 ? y + 1 : y;
+        const nextM = m === 12 ? 1 : m + 1;
+        const dueDate = `${nextY}-${String(nextM).padStart(2, '0')}-15`;
+        return { issueDate, dueDate };
+      }
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth() + 1;
+      const lastDay = new Date(y, m, 0).getDate();
+      const nextY = m === 12 ? y + 1 : y;
+      const nextM = m === 12 ? 1 : m + 1;
+      return {
+        issueDate: `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`,
+        dueDate: `${nextY}-${String(nextM).padStart(2, '0')}-15`
+      };
+    }
+
+    function formatDisplaySlashDate(isoStr) {
+      if (!isoStr) return '';
+      const parts = isoStr.split('-');
+      if (parts.length !== 3) return isoStr;
+      return `${parts[0]}/${Number(parts[1])}/${Number(parts[2])}`;
+    }
+
     function openInvoiceModal(mode) {
       currentSingleInvoiceOrderId = null;
       loadInvoiceIssuerProfile();
       updatePeriodSelectors();
-      const issueInput = document.getElementById('invIssueDate');
-      if (issueInput && !issueInput.value) {
-        issueInput.value = new Date().toISOString().slice(0, 10);
-      }
       toggleInvoiceSidebar(true);
       setInvoiceDocMode(mode || 'invoice', false);
       updateInvoiceTargetOptions();
@@ -2474,10 +2558,6 @@
       if (!order) return;
       loadInvoiceIssuerProfile();
       updatePeriodSelectors();
-      const issueInput = document.getElementById('invIssueDate');
-      if (issueInput && !issueInput.value) {
-        issueInput.value = new Date().toISOString().slice(0, 10);
-      }
       currentSingleInvoiceOrderId = orderId;
       toggleInvoiceSidebar(true);
       setInvoiceDocMode('invoice', false);
@@ -2502,11 +2582,11 @@
     function setInvoiceDocMode(mode, shouldReload = true) {
       invoiceDocMode = mode;
       const titles = {
-        invoice: '御請求書 作成・プレビュー',
-        set: '御請求書＋明細書セット 作成・プレビュー',
+        invoice: '請求書 作成・プレビュー',
+        set: '請求書＋明細セット 作成・プレビュー',
         statement: '支払明細書 作成・プレビュー'
       };
-      document.getElementById('invoiceModalTitle').textContent = titles[mode] || '御請求書 作成・プレビュー';
+      document.getElementById('invoiceModalTitle').textContent = titles[mode] || '請求書 作成・プレビュー';
 
       const setBtnStyle = (id, active) => {
         const btn = document.getElementById(id);
@@ -2546,10 +2626,19 @@
         sorted.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
     }
 
+    function formatFormalAddressee(name) {
+      if (!name) return '';
+      return name.replace(/^\(株\)/, '株式会社').replace(/（株）/g, '株式会社');
+    }
+
     function reloadInvoiceDraftFromFilters(notify = false) {
       const targetMonth = document.getElementById('invTargetMonth')?.value || 'ALL';
       const cat = document.getElementById('invTargetCategory')?.value || 'client';
       const targetName = document.getElementById('invTargetName')?.value || '';
+
+      const dates = getDefaultInvoiceDates(targetMonth);
+      const issueInput = document.getElementById('invIssueDate');
+      if (issueInput) issueInput.value = dates.issueDate;
 
       let targetOrders = currentSingleInvoiceOrderId
         ? orders.filter(o => o.id === currentSingleInvoiceOrderId)
@@ -2567,30 +2656,98 @@
       targetOrders = sortOrdersList(targetOrders);
       const isStatement = invoiceDocMode === 'statement';
 
+      // 請求書用の摘要別サマリー行を自動生成
+      let rewardCount = 0, rewardSumEx = 0;
+      let gasCount = 0, gasSumEx = 0;
+      let highCount = 0, highSumEx = 0;
+      let lunch8Count = 0, lunch8SumEx = 0;
+      let otherCount = 0, otherSumEx = 0;
+
+      targetOrders.forEach(o => {
+        const rVal = isStatement ? toInt(o.payRewardExTax) : toInt(o.reward);
+        if (rVal > 0 || targetOrders.length > 0) {
+          rewardCount++;
+          rewardSumEx += rVal;
+        }
+        const gRaw = toInt(o.gasoline);
+        if (gRaw > 0) {
+          gasCount++;
+          gasSumEx += isStatement ? Math.round(gRaw / 1.1) : gRaw;
+        }
+        const hRaw = toInt(o.highway);
+        if (hRaw > 0) {
+          highCount++;
+          highSumEx += isStatement ? Math.round(hRaw / 1.1) : hRaw;
+        }
+        const l8Raw = toInt(o.lunch8);
+        if (l8Raw > 0) {
+          lunch8Count++;
+          lunch8SumEx += isStatement ? Math.round(l8Raw / 1.08) : l8Raw;
+        }
+        const miscRaw = toInt(o.lunch10) + toInt(o.otherExpense);
+        if (miscRaw > 0) {
+          otherCount++;
+          otherSumEx += isStatement ? Math.round(miscRaw / 1.1) : miscRaw;
+        }
+      });
+
+      const summaryItems = [
+        { summary: 'アテンド/ディレクター/取材', qty: rewardCount, unit: '件', unitPrice: '', taxRate: 10, amount: rewardSumEx },
+        { summary: 'ガソリン代', qty: gasCount, unit: '件', unitPrice: '', taxRate: 10, amount: gasSumEx },
+        { summary: '高速料金', qty: highCount, unit: '件', unitPrice: '', taxRate: 10, amount: highSumEx },
+        { summary: '宿泊費', qty: 0, unit: '件', unitPrice: '', taxRate: 10, amount: 0 },
+        { summary: '雑費', qty: otherCount, unit: '件', unitPrice: '', taxRate: 10, amount: otherSumEx }
+      ];
+      if (lunch8Count > 0 || lunch8SumEx > 0) {
+        summaryItems.push({ summary: '※昼食代（軽減8%）', qty: lunch8Count, unit: '件', unitPrice: '', taxRate: 8, amount: lunch8SumEx });
+      }
+
+      const periodText = targetMonth === 'ALL'
+        ? '全期間分'
+        : `${Number(targetMonth.split('-')[0])}年${Number(targetMonth.split('-')[1])}月分`;
+
+      const defaultStatementNote = '※立替高速料金は事前に了解が取れている場合のみお支払いたします。\n※当社では業務委託契約の為、源泉徴収を行っておりません。個人にて確定申告にて納税をお願い申し上げます。\n※当社はインボイス登録業者です。';
+
       invoiceDraft = {
-        docTitle: isStatement ? '支 払 明 細 書' : '御 請 求 書',
-        addressee: targetName || (cat === 'staff' ? '担当者各位' : 'お取引先各位'),
+        docTitle: isStatement ? '支払明細書' : '請　求　書',
+        docNo: invoiceDraft.docNo || 'D01-0068',
+        addressee: targetName ? formatFormalAddressee(targetName) : (cat === 'staff' ? '担当者各位' : 'お取引先各位'),
         honorific: cat === 'staff' ? '様' : '御中',
-        periodLabel: targetMonth === 'ALL' ? '全期間分' : `${targetMonth.replace('-', '年')}月度分`,
-        note: '',
-        items: targetOrders.map(o => ({
-          date: o.date ? o.date.replace(/-/g, '/') : '未定',
-          description: `${o.store || o.company || ''} ${o.talent || ''}`.trim(),
-          type: o.type || '',
-          reward: toInt(o.reward),
-          gasoline: toInt(o.gasoline),
-          highway: toInt(o.highway),
-          lunch8: toInt(o.lunch8),
-          lunch10: toInt(o.lunch10),
-          otherExpense: toInt(o.otherExpense),
-          exTax: isStatement ? toInt(o.payTotalExTax) : toInt(o.billingExTax),
-          incTax: isStatement ? toInt(o.payTotalIncTax) : toInt(o.billingIncTax)
-        }))
+        periodLabel: periodText,
+        dueDate: dates.dueDate,
+        note: isStatement ? defaultStatementNote : '',
+        transferAdj: 0,
+        otherAdj: 0,
+        items: summaryItems,
+        detailRows: targetOrders.map(o => {
+          const shortDate = o.date ? `${Number(o.date.split('-')[1])}/${Number(o.date.split('-')[2])}` : '未定';
+          const lunch8Ex = Math.round(toInt(o.lunch8) / 1.08);
+          return {
+            date: o.date ? o.date.replace(/-/g, '/') : '未定',
+            shortDate,
+            client: o.client || '',
+            type: o.type || '',
+            store: o.store || o.company || '',
+            talent: o.talent || '',
+            description: `${o.company || ''} ${o.store || ''} ${o.talent || ''}`.replace(/\s+/g, ' ').trim(),
+            reward: toInt(o.reward),
+            gasoline: toInt(o.gasoline),
+            highway: toInt(o.highway),
+            lunch8: toInt(o.lunch8),
+            lunch10: toInt(o.lunch10),
+            otherExpense: toInt(o.otherExpense),
+            payRewardExTax: toInt(o.payRewardExTax),
+            payExpenseExTax: toInt(o.payExpenseExTax),
+            lunch8ExTax: lunch8Ex,
+            exTax: isStatement ? toInt(o.payTotalExTax) : toInt(o.billingExTax),
+            incTax: isStatement ? toInt(o.payTotalIncTax) : toInt(o.billingIncTax)
+          };
+        })
       };
 
       populateInvoiceSidebarFields();
       renderInvoicePreview();
-      if (notify) showToast('抽出条件から明細を再読み込みしました', 'info');
+      if (notify) showToast('抽出条件から請求・明細データを再読み込みしました', 'info');
     }
 
     function populateInvoiceSidebarFields() {
@@ -2598,14 +2755,28 @@
         const el = document.getElementById(id);
         if (el) el.value = v ?? '';
       };
+      const isStatement = invoiceDocMode === 'statement';
+      const adjBox = document.getElementById('invStatementAdjustBox');
+      if (adjBox) {
+        adjBox.classList.toggle('hidden', !isStatement);
+        adjBox.classList.toggle('grid', isStatement);
+      }
       setVal('invEditAddressee', invoiceDraft.addressee);
       setVal('invEditHonorific', invoiceDraft.honorific);
       setVal('invEditDocTitle', invoiceDraft.docTitle);
+      setVal('invEditDocNo', invoiceDraft.docNo);
+      setVal('invEditDueDate', invoiceDraft.dueDate);
       setVal('invEditPeriodLabel', invoiceDraft.periodLabel);
+      setVal('invEditTransferAdj', invoiceDraft.transferAdj ?? 0);
+      setVal('invEditOtherAdj', invoiceDraft.otherAdj ?? 0);
+      setVal('invEditBankInfo', invoiceIssuerProfile.bankInfo);
       setVal('invEditNote', invoiceDraft.note);
       setVal('invEditIssuerName', invoiceIssuerProfile.name);
       setVal('invEditIssuerRegNo', invoiceIssuerProfile.regNo);
+      setVal('invEditIssuerZip', invoiceIssuerProfile.zip);
       setVal('invEditIssuerAddress', invoiceIssuerProfile.address);
+      setVal('invEditIssuerTel', invoiceIssuerProfile.tel);
+      setVal('invEditIssuerStaff', invoiceIssuerProfile.staff);
       renderInvoiceDraftItemsEditor();
     }
 
@@ -2613,7 +2784,11 @@
       invoiceDraft.addressee = document.getElementById('invEditAddressee')?.value || '';
       invoiceDraft.honorific = document.getElementById('invEditHonorific')?.value ?? '';
       invoiceDraft.docTitle = document.getElementById('invEditDocTitle')?.value || '';
+      invoiceDraft.docNo = document.getElementById('invEditDocNo')?.value || '';
+      invoiceDraft.dueDate = document.getElementById('invEditDueDate')?.value || '';
       invoiceDraft.periodLabel = document.getElementById('invEditPeriodLabel')?.value || '';
+      invoiceDraft.transferAdj = toInt(document.getElementById('invEditTransferAdj')?.value);
+      invoiceDraft.otherAdj = toInt(document.getElementById('invEditOtherAdj')?.value);
       invoiceDraft.note = document.getElementById('invEditNote')?.value || '';
       renderInvoicePreview();
     }
@@ -2621,190 +2796,572 @@
     function renderInvoiceDraftItemsEditor() {
       const container = document.getElementById('invDraftItemsEditor');
       const countEl = document.getElementById('invDraftRowCount');
-      if (countEl) countEl.textContent = invoiceDraft.items.length;
-      if (!container) return;
+      const isStatement = invoiceDocMode === 'statement';
 
-      if (invoiceDraft.items.length === 0) {
-        container.innerHTML = `<div class="text-center py-4 text-slate-400 text-[11px]">明細行がありません。「＋ 明細行を追加」から追加できます。</div>`;
+      if (isStatement) {
+        const dRows = invoiceDraft.detailRows || [];
+        if (countEl) countEl.textContent = dRows.length;
+        if (!container) return;
+        container.innerHTML = dRows.map((row, idx) => `
+          <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/80 space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-extrabold text-sky-700">No.${idx + 1}</span>
+              <button type="button" onclick="removeInvoiceDraftItem(${idx})" class="text-[10px] font-bold text-rose-600 hover:underline">削除</button>
+            </div>
+            <div class="grid grid-cols-3 gap-1">
+              <input type="text" value="${escapeHtml(row.client)}" oninput="updateStatementDetailRow(${idx}, 'client', this.value)" placeholder="依頼元" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold" />
+              <input type="text" value="${escapeHtml(row.shortDate)}" oninput="updateStatementDetailRow(${idx}, 'shortDate', this.value)" placeholder="実施日" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] text-center font-bold" />
+              <input type="text" value="${escapeHtml(row.type)}" oninput="updateStatementDetailRow(${idx}, 'type', this.value)" placeholder="種別" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] text-center font-bold" />
+            </div>
+            <div class="grid grid-cols-2 gap-1">
+              <input type="text" value="${escapeHtml(row.store)}" oninput="updateStatementDetailRow(${idx}, 'store', this.value)" placeholder="店舗名" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold" />
+              <input type="text" value="${escapeHtml(row.talent)}" oninput="updateStatementDetailRow(${idx}, 'talent', this.value)" placeholder="演者名または取材名" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px]" />
+            </div>
+            <div class="grid grid-cols-2 gap-1">
+              <div>
+                <label class="block text-[9px] font-bold text-slate-500">支払報酬(税抜)</label>
+                <input type="number" value="${toInt(row.payRewardExTax)}" oninput="updateStatementDetailRow(${idx}, 'payRewardExTax', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-extrabold text-right" />
+              </div>
+              <div>
+                <label class="block text-[9px] font-bold text-slate-500">支払経費(税抜)</label>
+                <input type="number" value="${toInt(row.payExpenseExTax)}" oninput="updateStatementDetailRow(${idx}, 'payExpenseExTax', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-extrabold text-right" />
+              </div>
+            </div>
+          </div>
+        `).join('');
         return;
       }
+
+      if (countEl) countEl.textContent = invoiceDraft.items.length;
+      if (!container) return;
 
       container.innerHTML = invoiceDraft.items.map((item, idx) => `
         <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/80 space-y-1.5">
           <div class="flex items-center justify-between gap-1">
-            <span class="text-[10px] font-extrabold text-indigo-700">#${idx + 1}</span>
+            <span class="text-[10px] font-extrabold text-indigo-700">行 #${idx + 1}</span>
             <button type="button" onclick="removeInvoiceDraftItem(${idx})" class="text-[10px] font-bold text-rose-600 hover:underline">削除</button>
           </div>
-          <div class="grid grid-cols-3 gap-1">
-            <input type="text" value="${escapeHtml(item.date)}" oninput="updateInvoiceDraftItem(${idx}, 'date', this.value)" placeholder="実施日" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold" />
-            <input type="text" value="${escapeHtml(item.type)}" oninput="updateInvoiceDraftItem(${idx}, 'type', this.value)" placeholder="種別" class="col-span-2 rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold" />
+          <input type="text" value="${escapeHtml(item.summary)}" oninput="updateInvoiceDraftItem(${idx}, 'summary', this.value)" placeholder="摘要" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold" />
+          <div class="grid grid-cols-4 gap-1">
+            <div>
+              <label class="block text-[9px] font-bold text-slate-500">数量</label>
+              <input type="number" value="${item.qty !== '' ? toInt(item.qty) : ''}" oninput="updateInvoiceDraftItem(${idx}, 'qty', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-[11px] text-right font-bold" />
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-slate-500">単位</label>
+              <input type="text" value="${escapeHtml(item.unit)}" oninput="updateInvoiceDraftItem(${idx}, 'unit', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-[11px] text-center" />
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-slate-500">単価</label>
+              <input type="number" value="${item.unitPrice !== '' && item.unitPrice !== null ? toInt(item.unitPrice) : ''}" oninput="updateInvoiceDraftItem(${idx}, 'unitPrice', this.value)" placeholder="空欄可" class="w-full rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-[11px] text-right" />
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-slate-500">税率</label>
+              <select onchange="updateInvoiceDraftItem(${idx}, 'taxRate', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-1 py-1 text-[11px] font-bold">
+                <option value="10" ${Number(item.taxRate) === 10 ? 'selected' : ''}>10%</option>
+                <option value="8" ${Number(item.taxRate) === 8 ? 'selected' : ''}>8%</option>
+                <option value="0" ${Number(item.taxRate) === 0 ? 'selected' : ''}>0%</option>
+              </select>
+            </div>
           </div>
-          <input type="text" value="${escapeHtml(item.description)}" oninput="updateInvoiceDraftItem(${idx}, 'description', this.value)" placeholder="店舗名 / 内容" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold" />
-          <div class="grid grid-cols-2 gap-1.5">
-            <div>
-              <label class="block text-[9px] font-bold text-slate-500">税抜金額</label>
-              <input type="number" value="${toInt(item.exTax)}" oninput="updateInvoiceDraftItem(${idx}, 'exTax', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-right" />
-            </div>
-            <div>
-              <label class="block text-[9px] font-bold text-slate-500">税込金額</label>
-              <input type="number" value="${toInt(item.incTax)}" oninput="updateInvoiceDraftItem(${idx}, 'incTax', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-extrabold text-right text-indigo-800" />
-            </div>
+          <div>
+            <label class="block text-[9px] font-bold text-slate-500">金額（税抜）</label>
+            <input type="number" value="${toInt(item.amount)}" oninput="updateInvoiceDraftItem(${idx}, 'amount', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-extrabold text-right text-indigo-900" />
           </div>
         </div>
       `).join('');
     }
 
-    function updateInvoiceDraftItem(idx, field, val) {
-      const item = invoiceDraft.items[idx];
-      if (!item) return;
-      if (field === 'exTax') {
-        item.exTax = toInt(val);
-        item.incTax = Math.round(item.exTax * 1.1);
-        renderInvoiceDraftItemsEditor();
-      } else if (field === 'incTax') {
-        item.incTax = toInt(val);
+    function updateStatementDetailRow(idx, field, val) {
+      const row = invoiceDraft.detailRows[idx];
+      if (!row) return;
+      if (field === 'payRewardExTax' || field === 'payExpenseExTax') {
+        row[field] = toInt(val);
       } else {
-        item[field] = val;
+        row[field] = val;
       }
       renderInvoicePreview();
     }
 
     function addInvoiceDraftItem() {
-      invoiceDraft.items.push({
-        date: new Date().toISOString().slice(0, 10).replace(/-/g, '/'),
-        description: '追加明細項目',
-        type: '取材',
-        reward: 0,
-        gasoline: 0,
-        highway: 0,
-        lunch8: 0,
-        lunch10: 0,
-        otherExpense: 0,
-        exTax: 0,
-        incTax: 0
-      });
+      if (invoiceDocMode === 'statement') {
+        invoiceDraft.detailRows.push({
+          date: '',
+          shortDate: '',
+          client: '',
+          type: '取材',
+          store: '',
+          talent: '',
+          description: '',
+          reward: 0,
+          gasoline: 0,
+          highway: 0,
+          lunch8: 0,
+          lunch10: 0,
+          otherExpense: 0,
+          payRewardExTax: 0,
+          payExpenseExTax: 0,
+          lunch8ExTax: 0,
+          exTax: 0,
+          incTax: 0
+        });
+      } else {
+        invoiceDraft.items.push({
+          summary: '',
+          qty: 1,
+          unit: '件',
+          unitPrice: '',
+          taxRate: 10,
+          amount: 0
+        });
+      }
       renderInvoiceDraftItemsEditor();
       renderInvoicePreview();
     }
 
     function removeInvoiceDraftItem(idx) {
-      invoiceDraft.items.splice(idx, 1);
+      if (invoiceDocMode === 'statement') {
+        invoiceDraft.detailRows.splice(idx, 1);
+      } else {
+        invoiceDraft.items.splice(idx, 1);
+      }
       renderInvoiceDraftItemsEditor();
       renderInvoicePreview();
+    }
+
+    function formatJapaneseYearMonthDay(isoStr) {
+      if (!isoStr) return '';
+      const parts = isoStr.split('-');
+      if (parts.length !== 3) return isoStr;
+      return `${Number(parts[0])}年${Number(parts[1])}月${Number(parts[2])}日`;
+    }
+
+    function renderPaymentStatementPreview(issueDateDisp) {
+      const dRows = invoiceDraft.detailRows || [];
+      let shuzaiCount = 0;
+      let attendCount = 0;
+      let sumPayReward = 0;
+      let sumPayExpense = 0;
+      let sumBase8 = 0;
+
+      dRows.forEach(r => {
+        if (r.type === '取材') shuzaiCount++;
+        else if (r.type === 'アテンド') attendCount++;
+        sumPayReward += toInt(r.payRewardExTax);
+        sumPayExpense += toInt(r.payExpenseExTax);
+        sumBase8 += toInt(r.lunch8ExTax);
+      });
+
+      const totalCount = dRows.length;
+      const sumPayTotalEx = sumPayReward + sumPayExpense;
+      const base10 = Math.max(0, sumPayTotalEx - sumBase8);
+      const tax10 = Math.round(base10 * 0.10);
+      const tax8 = Math.round(sumBase8 * 0.08);
+      const transferAdj = toInt(invoiceDraft.transferAdj);
+      const otherAdj = toInt(invoiceDraft.otherAdj);
+      const confirmedTotal = sumPayTotalEx + tax10 + tax8 - transferAdj + otherAdj;
+      const payDateJp = formatJapaneseYearMonthDay(invoiceDraft.dueDate);
+
+      const MIN_STATEMENT_ROWS = 20;
+      const paddedStatementRows = [];
+      for (let i = 0; i < Math.max(MIN_STATEMENT_ROWS, dRows.length); i++) {
+        paddedStatementRows.push(i < dRows.length ? dRows[i] : null);
+      }
+
+      return `
+        <div class="text-slate-900" style="font-family: 'Noto Sans JP', 'Inter', sans-serif;">
+          <!-- 最上段: タイトル「支払明細書」 ＆ 発行日 -->
+          <div class="flex items-start justify-between mb-3">
+            <h1 class="text-2xl font-extrabold tracking-wider text-slate-900">${escapeHtml(invoiceDraft.docTitle || '支払明細書')}</h1>
+            <div class="text-xs pt-1">
+              <span class="mr-3 text-slate-700">発行日</span>
+              <span class="font-semibold">${escapeHtml(issueDateDisp)}</span>
+            </div>
+          </div>
+
+          <!-- 上部左右ブロック: 左（対象年月分・宛名・挨拶・お支払日） / 右（自社情報） -->
+          <div class="grid grid-cols-12 gap-4 items-start mb-3">
+            <div class="col-span-6 space-y-2.5">
+              <div class="pl-8 text-base font-medium">${escapeHtml(invoiceDraft.periodLabel)}</div>
+              <div class="border-b border-slate-800 pb-1 flex items-baseline justify-between px-6">
+                <span class="text-base sm:text-lg font-bold tracking-wide">${escapeHtml(invoiceDraft.addressee)}</span>
+                <span class="text-base font-bold">${escapeHtml(invoiceDraft.honorific || '様')}</span>
+              </div>
+              <div class="pt-1 text-xs leading-relaxed space-y-0.5">
+                <div>毎度ありがとうございます。</div>
+                <div>下記の通りお支払い申し上げます。</div>
+                <div class="pt-0.5">
+                  <span class="mr-5">お支払日</span>
+                  <span class="font-medium">${escapeHtml(payDateJp)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-span-6 pl-3 pt-2 text-xs">
+              <table class="w-full border-collapse leading-relaxed">
+                <tr>
+                  <td class="w-16 text-right pr-2 text-slate-700 align-bottom">会社名</td>
+                  <td class="font-bold text-[15px] tracking-wide">${escapeHtml(invoiceIssuerProfile.name)}</td>
+                </tr>
+                <tr>
+                  <td class="text-right pr-2 text-slate-700">住　所</td>
+                  <td class="text-[11px]">${escapeHtml(invoiceIssuerProfile.zip)} ${escapeHtml(invoiceIssuerProfile.address)}</td>
+                </tr>
+                <tr>
+                  <td class="text-right pr-2 text-slate-700">TEL＆FAX</td>
+                  <td>：${escapeHtml(invoiceIssuerProfile.tel)}</td>
+                </tr>
+                <tr>
+                  <td class="text-right pr-2 text-slate-700">担当者</td>
+                  <td>：${escapeHtml(invoiceIssuerProfile.staff)}</td>
+                </tr>
+                <tr>
+                  <td class="text-right pr-2 text-slate-700">登録番号</td>
+                  <td>：${escapeHtml(invoiceIssuerProfile.regNo)}</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <!-- 集計サマリーテーブル（2段構成） -->
+          <div class="mb-4 max-w-[92%]">
+            <table class="w-full text-xs border-collapse border border-slate-500">
+              <thead>
+                <tr class="bg-slate-50 font-bold text-center">
+                  <th class="border border-slate-500 py-1 px-2 w-[14%]">取材</th>
+                  <th class="border border-slate-500 py-1 px-2 w-[14%]">アテンド</th>
+                  <th class="border border-slate-500 py-1 px-2 w-[14%]">計</th>
+                  <th class="border border-slate-500 py-1 px-2 w-[19%]">支払報酬<br><span class="text-[10px]">(税抜)</span></th>
+                  <th class="border border-slate-500 py-1 px-2 w-[19%]">支払経費<br><span class="text-[10px]">(税抜)</span></th>
+                  <th class="border border-slate-500 py-1 px-2 w-[20%]">支払合計<br><span class="text-[10px]">(税抜)</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="font-bold text-center h-8">
+                  <td class="border border-slate-500 py-1 px-2">
+                    <span class="mr-2">${shuzaiCount}</span><span class="font-normal">回</span>
+                  </td>
+                  <td class="border border-slate-500 py-1 px-2">
+                    <span class="mr-2">${attendCount}</span><span class="font-normal">回</span>
+                  </td>
+                  <td class="border border-slate-500 py-1 px-2">
+                    <span class="mr-2">${totalCount}</span><span class="font-normal">回</span>
+                  </td>
+                  <td class="border border-slate-500 py-1 px-2 text-right">${sumPayReward.toLocaleString('ja-JP')}</td>
+                  <td class="border border-slate-500 py-1 px-2 text-right">${sumPayExpense.toLocaleString('ja-JP')}</td>
+                  <td class="border border-slate-500 py-1 px-2 text-right">${sumPayTotalEx.toLocaleString('ja-JP')}</td>
+                </tr>
+                <tr class="bg-slate-50 font-bold text-center">
+                  <td class="border border-slate-500 py-1.5 px-1">消費税(10%)</td>
+                  <td class="border border-slate-500 py-1.5 px-1">消費税(8%)</td>
+                  <td class="border border-slate-500 py-1.5 px-1 text-[11px]">振込調整額 (-)</td>
+                  <td class="border border-slate-500 py-1.5 px-2">その他</td>
+                  <td colspan="2" class="border border-slate-500 py-1.5 px-2">支払確定額</td>
+                </tr>
+                <tr class="font-bold h-8">
+                  <td class="border border-slate-500 py-1 px-2 text-right">${tax10.toLocaleString('ja-JP')}</td>
+                  <td class="border border-slate-500 py-1 px-2 text-right">${tax8.toLocaleString('ja-JP')}</td>
+                  <td class="border border-slate-500 py-1 px-2 text-right">${transferAdj.toLocaleString('ja-JP')}</td>
+                  <td class="border border-slate-500 py-1 px-2 text-right">${otherAdj.toLocaleString('ja-JP')}</td>
+                  <td colspan="2" class="border border-slate-500 py-1 px-2.5 text-right text-sm font-extrabold">¥${confirmedTotal.toLocaleString('ja-JP')}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 明細一覧テーブル（No.1〜20枠 ＋ 小計行） -->
+          <table class="w-full text-[11px] border-collapse border border-slate-500">
+            <thead>
+              <tr class="bg-slate-50 font-bold text-center">
+                <th class="border border-slate-500 py-1.5 px-1 w-[5%]">No.</th>
+                <th class="border border-slate-500 py-1.5 px-1.5 w-[10%]">依頼元</th>
+                <th class="border border-slate-500 py-1.5 px-1.5 w-[9%]">実施日</th>
+                <th class="border border-slate-500 py-1.5 px-1.5 w-[9%]">種別</th>
+                <th class="border border-slate-500 py-1.5 px-2 w-[23%]">店舗名</th>
+                <th class="border border-slate-500 py-1.5 px-2 w-[22%]">演者名または取材名</th>
+                <th class="border border-slate-500 py-1.5 px-1.5 w-[11%] leading-tight">支払報酬<br><span class="text-[9px]">(税抜)</span></th>
+                <th class="border border-slate-500 py-1.5 px-1.5 w-[11%] leading-tight">支払経費<br><span class="text-[9px]">(税抜)</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${paddedStatementRows.map((row, i) => `
+                <tr class="h-[22px]">
+                  <td class="border border-slate-400 px-1 py-0.5 text-center">${i + 1}</td>
+                  <td class="border border-slate-400 px-1.5 py-0.5 text-center">${row ? escapeHtml(row.client) : ''}</td>
+                  <td class="border border-slate-400 px-1.5 py-0.5 text-center">${row ? escapeHtml(row.shortDate) : ''}</td>
+                  <td class="border border-slate-400 px-1.5 py-0.5 text-center">${row ? escapeHtml(row.type) : ''}</td>
+                  <td class="border border-slate-400 px-2 py-0.5">${row ? escapeHtml(row.store) : ''}</td>
+                  <td class="border border-slate-400 px-2 py-0.5">${row ? escapeHtml(row.talent) : ''}</td>
+                  <td class="border border-slate-400 px-1.5 py-0.5 text-right">${row ? toInt(row.payRewardExTax).toLocaleString('ja-JP') : ''}</td>
+                  <td class="border border-slate-400 px-1.5 py-0.5 text-right">${row ? toInt(row.payExpenseExTax).toLocaleString('ja-JP') : ''}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+            <tfoot>
+              <tr class="font-extrabold h-7 bg-slate-50">
+                <td colspan="6" class="border border-slate-500 py-1 px-2 text-center tracking-[0.4em]">小計</td>
+                <td class="border border-slate-500 py-1 px-1.5 text-right">¥${sumPayReward.toLocaleString('ja-JP')}</td>
+                <td class="border border-slate-500 py-1 px-1.5 text-right">¥${sumPayExpense.toLocaleString('ja-JP')}</td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <!-- 下部注記欄 -->
+          <div class="mt-3 text-[11px] font-bold leading-relaxed whitespace-pre-line text-slate-900">
+            ${escapeHtml(invoiceDraft.note)}
+          </div>
+        </div>
+      `;
     }
 
     function renderInvoicePreview() {
       const area = document.getElementById('invoicePrintArea');
       if (!area) return;
 
-      const issueDate = document.getElementById('invIssueDate')?.value || new Date().toISOString().slice(0, 10);
-      const isStatement = invoiceDocMode === 'statement';
+      const issueDateIso = document.getElementById('invIssueDate')?.value || '';
+      const issueDateDisp = formatDisplaySlashDate(issueDateIso);
+
+      if (invoiceDocMode === 'statement') {
+        area.innerHTML = renderPaymentStatementPreview(issueDateDisp);
+        return;
+      }
+
+      const dueDateDisp = formatDisplaySlashDate(invoiceDraft.dueDate);
+      const isStatement = false;
       const items = invoiceDraft.items || [];
 
-      let sumEx = 0, sumInc = 0, sumReward = 0, sumGas = 0, sumHigh = 0, sumL8 = 0, sumL10 = 0, sumOther = 0;
+      // 税率別集計（10% / 軽減8% / 0%）
+      let ex10 = 0, ex8 = 0, ex0 = 0;
       items.forEach(item => {
-        sumEx += toInt(item.exTax);
-        sumInc += toInt(item.incTax);
-        sumReward += toInt(item.reward);
-        sumGas += toInt(item.gasoline);
-        sumHigh += toInt(item.highway);
-        sumL8 += toInt(item.lunch8);
-        sumL10 += toInt(item.lunch10);
-        sumOther += toInt(item.otherExpense);
+        const amt = toInt(item.amount);
+        const rate = Number(item.taxRate ?? 10);
+        if (rate === 8) ex8 += amt;
+        else if (rate === 0) ex0 += amt;
+        else ex10 += amt;
       });
-      const sumTax = sumInc - sumEx;
+      const tax10 = Math.round(ex10 * 0.10);
+      const tax8 = Math.round(ex8 * 0.08);
+      const subTotal = ex10 + ex8 + ex0;
+      const totalTax = tax10 + tax8;
+      const grandTotal = subTotal + totalTax;
+
+      // ご提示画像(image_db7560.png)の13行明細グリッドを構築
+      const MIN_ROWS = 13;
+      const paddedRows = [];
+      for (let i = 0; i < Math.max(MIN_ROWS, items.length); i++) {
+        if (i < items.length) {
+          paddedRows.push(items[i]);
+        } else {
+          paddedRows.push({ summary: '', qty: '', unit: '件', unitPrice: '', taxRate: '', amount: '' });
+        }
+      }
 
       const coverHtml = `
-        <div class="space-y-6">
-          <div class="flex justify-between items-start border-b-2 border-slate-900 pb-4">
-            <div>
-              <h1 class="text-2xl font-extrabold tracking-widest text-slate-900">${escapeHtml(invoiceDraft.docTitle || (isStatement ? '支 払 明 細 書' : '御 請 求 書'))}</h1>
-              <p class="text-xs text-slate-500 mt-1">対象期間: ${escapeHtml(invoiceDraft.periodLabel)}</p>
+        <div class="border border-slate-500 text-slate-900" style="font-family: 'Noto Sans JP', 'Inter', sans-serif;">
+          <!-- 上部ヘッダー領域 -->
+          <div class="px-5 pt-4 pb-3">
+            <h1 class="text-center text-xl font-bold tracking-[0.5em] text-slate-900 mb-3">
+              ${escapeHtml(invoiceDraft.docTitle || (isStatement ? '支　払　明　細　書' : '請　求　書'))}
+            </h1>
+
+            <!-- 宛名 ＆ No./請求日 -->
+            <div class="flex justify-between items-start gap-4 mb-3">
+              <div class="pt-1">
+                <div class="text-base sm:text-lg font-bold tracking-wide">
+                  <span>${escapeHtml(invoiceDraft.addressee)}</span>
+                  ${invoiceDraft.honorific ? `<span class="ml-4 text-sm sm:text-base">${escapeHtml(invoiceDraft.honorific)}</span>` : ''}
+                </div>
+              </div>
+              <table class="text-xs text-right leading-relaxed">
+                <tr>
+                  <td class="pr-3 text-slate-700">No.</td>
+                  <td class="font-semibold">${escapeHtml(invoiceDraft.docNo)}</td>
+                </tr>
+                <tr>
+                  <td class="pr-3 text-slate-700">${isStatement ? '発行日' : '請求日'}</td>
+                  <td class="font-semibold">${escapeHtml(issueDateDisp)}</td>
+                </tr>
+              </table>
             </div>
-            <div class="text-right text-xs space-y-1">
-              <div>発行日: ${escapeHtml(issueDate.replace(/-/g, '/'))}</div>
-              <div class="font-bold text-sm mt-2">${escapeHtml(invoiceIssuerProfile.name)}</div>
-              ${invoiceIssuerProfile.regNo ? `<div class="text-slate-600">登録番号: ${escapeHtml(invoiceIssuerProfile.regNo)}</div>` : ''}
-              ${invoiceIssuerProfile.address ? `<div class="text-slate-600 text-[11px]">${escapeHtml(invoiceIssuerProfile.address)}</div>` : ''}
+
+            <!-- 左側: 件名・支払期限・振込先・合計ボックス / 右側: 発行元情報 -->
+            <div class="grid grid-cols-12 gap-4 items-start">
+              <div class="col-span-7 space-y-2.5">
+                <div class="text-xs text-slate-800">${isStatement ? '下記のとおり、お支払い明細をご案内申し上げます。' : '下記のとおり、御請求申し上げます。'}</div>
+
+                <!-- 件名・支払期限・振込先テーブル -->
+                <table class="w-full text-xs border-collapse">
+                  <tr>
+                    <td class="w-24 bg-[#0068b7] text-white text-center font-bold py-1 px-2 border-b border-white/30">件名</td>
+                    <td class="py-1 px-2.5 font-medium">${escapeHtml(invoiceDraft.periodLabel)}</td>
+                  </tr>
+                  <tr>
+                    <td class="w-24 bg-[#0068b7] text-white text-center font-bold py-1 px-2 border-b border-white/30">${isStatement ? '支払日' : '支払期限'}</td>
+                    <td class="py-1 px-2.5 font-medium">${escapeHtml(dueDateDisp)}</td>
+                  </tr>
+                  <tr>
+                    <td class="w-24 bg-[#0068b7] text-white text-center font-bold py-1.5 px-2 align-top">振込先</td>
+                    <td class="py-1 px-2.5 whitespace-pre-line leading-snug font-medium">${escapeHtml(invoiceIssuerProfile.bankInfo)}</td>
+                  </tr>
+                </table>
+
+                <!-- 合計金額ボックス -->
+                <table class="w-full border-collapse border border-slate-500">
+                  <tr>
+                    <td class="w-24 bg-[#0068b7] text-white text-center text-xs font-bold py-2.5 px-2">合計</td>
+                    <td class="py-2 px-4 text-center text-lg sm:text-xl font-bold tracking-wide">
+                      ${toInt(grandTotal).toLocaleString('ja-JP')} 円（税込）
+                    </td>
+                  </tr>
+                </table>
+              </div>
+
+              <!-- 右側: 自社（発行元）情報 -->
+              <div class="col-span-5 text-xs leading-relaxed pl-2 pt-3 space-y-2">
+                <div>
+                  <div class="font-bold text-[13px]">${escapeHtml(invoiceIssuerProfile.name)}</div>
+                  <div>${escapeHtml(invoiceIssuerProfile.zip)}</div>
+                  <div>${escapeHtml(invoiceIssuerProfile.address)}</div>
+                  <div>TEL＆FAX：${escapeHtml(invoiceIssuerProfile.tel)}</div>
+                </div>
+                <div class="pt-1">
+                  <div>担当：${escapeHtml(invoiceIssuerProfile.staff)}</div>
+                  <div>登録番号：${escapeHtml(invoiceIssuerProfile.regNo)}</div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div class="flex flex-wrap justify-between items-end gap-4">
-            <div class="border-b border-slate-800 pb-1.5 min-w-[260px]">
-              <span class="text-lg font-extrabold">${escapeHtml(invoiceDraft.addressee)}</span>
-              ${invoiceDraft.honorific ? `<span class="text-sm font-bold ml-2">${escapeHtml(invoiceDraft.honorific)}</span>` : ''}
-            </div>
-            <div class="bg-slate-50 border border-slate-300 px-5 py-3 rounded">
-              <div class="text-xs text-slate-600 font-bold">${isStatement ? 'お支払合計金額（税込）' : '御請求合計金額（税込）'}</div>
-              <div class="text-2xl font-extrabold text-slate-900 mt-0.5">${formatCurrency(sumInc)}</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">（税抜合計: ${formatCurrency(sumEx)} / 消費税等: ${formatCurrency(sumTax)}）</div>
-            </div>
-          </div>
-
-          <table class="w-full text-xs border-collapse border border-slate-300">
+          <!-- 中央明細テーブル（6列・13行） -->
+          <table class="w-full text-xs border-collapse border-t border-b border-slate-500">
             <thead>
-              <tr class="bg-slate-100 border-b border-slate-300">
-                <th class="border border-slate-300 py-2 px-2 text-left">実施日</th>
-                <th class="border border-slate-300 py-2 px-2 text-left">店舗名 / 内容</th>
-                <th class="border border-slate-300 py-2 px-2 text-left">種別</th>
-                <th class="border border-slate-300 py-2 px-2 text-right">税抜金額</th>
-                <th class="border border-slate-300 py-2 px-2 text-right">税込金額</th>
+              <tr class="bg-[#0068b7] text-white font-bold">
+                <th class="border-r border-white/40 py-1.5 px-2 text-center w-[42%]">摘要</th>
+                <th class="border-r border-white/40 py-1.5 px-2 text-center w-[11%]">数量</th>
+                <th class="border-r border-white/40 py-1.5 px-2 text-center w-[8%]">単位</th>
+                <th class="border-r border-white/40 py-1.5 px-2 text-center w-[14%]">単価</th>
+                <th class="border-r border-white/40 py-1.5 px-2 text-center w-[9%]">税率</th>
+                <th class="py-1.5 px-2 text-center w-[16%]">金額</th>
               </tr>
             </thead>
             <tbody>
-              ${items.length === 0 ? `
-                <tr><td colspan="5" class="py-6 text-center text-slate-400">対象となる明細データがありません</td></tr>
-              ` : items.map(item => `
-                <tr>
-                  <td class="border border-slate-300 py-1.5 px-2 whitespace-nowrap">${escapeHtml(item.date)}</td>
-                  <td class="border border-slate-300 py-1.5 px-2">${escapeHtml(item.description)}</td>
-                  <td class="border border-slate-300 py-1.5 px-2">${escapeHtml(item.type)}</td>
-                  <td class="border border-slate-300 py-1.5 px-2 text-right">${formatCurrency(item.exTax)}</td>
-                  <td class="border border-slate-300 py-1.5 px-2 text-right font-bold">${formatCurrency(item.incTax)}</td>
-                </tr>
-              `).join('')}
+              ${paddedRows.map(r => {
+                const hasSummary = Boolean(r.summary);
+                const qtyDisp = r.qty !== '' && r.qty !== null && r.qty !== undefined ? toInt(r.qty).toLocaleString('ja-JP') : '';
+                const priceDisp = r.unitPrice !== '' && r.unitPrice !== null && r.unitPrice !== undefined ? toInt(r.unitPrice).toLocaleString('ja-JP') : '';
+                const rateDisp = r.taxRate !== '' && r.taxRate !== null && r.taxRate !== undefined ? `${r.taxRate}%` : '';
+                const amtDisp = r.amount !== '' && r.amount !== null && r.amount !== undefined ? toInt(r.amount).toLocaleString('ja-JP') : '';
+                return `
+                  <tr class="h-[23px] border-b border-slate-300">
+                    <td class="border-r border-slate-300 px-2 py-0.5 font-medium">${escapeHtml(r.summary)}</td>
+                    <td class="border-r border-slate-300 px-2 py-0.5 text-right">${hasSummary ? qtyDisp : ''}</td>
+                    <td class="border-r border-slate-300 px-1 py-0.5 text-center">${escapeHtml(r.unit || '件')}</td>
+                    <td class="border-r border-slate-300 px-2 py-0.5 text-right">${priceDisp}</td>
+                    <td class="border-r border-slate-300 px-1.5 py-0.5 text-right">${rateDisp}</td>
+                    <td class="px-2 py-0.5 text-right font-medium">${hasSummary ? amtDisp : ''}</td>
+                  </tr>
+                `;
+              }).join('')}
             </tbody>
-            <tfoot>
-              <tr class="bg-slate-100 font-extrabold">
-                <td colspan="3" class="border border-slate-300 py-2 px-2 text-right">合 計</td>
-                <td class="border border-slate-300 py-2 px-2 text-right">${formatCurrency(sumEx)}</td>
-                <td class="border border-slate-300 py-2 px-2 text-right">${formatCurrency(sumInc)}</td>
-              </tr>
-            </tfoot>
           </table>
 
-          ${invoiceDraft.note ? `
-            <div class="border border-slate-300 rounded p-3 text-xs bg-slate-50/70 whitespace-pre-wrap leading-relaxed">
-              <div class="font-bold text-slate-700 mb-1">【備考】</div>${escapeHtml(invoiceDraft.note)}
+          <!-- 下部集計エリア（左: 税率別内訳 / 右: 小計・消費税・合計） -->
+          <div class="grid grid-cols-12 items-start">
+            <div class="col-span-7 p-2.5 text-[11px]">
+              <div class="text-slate-700 mb-1">※は軽減税率対象</div>
+              <table class="w-full max-w-[310px] border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-400 text-slate-800">
+                    <th class="py-1 px-2 text-center font-normal">税率別内訳</th>
+                    <th class="py-1 px-2 text-right font-normal">税抜金額</th>
+                    <th class="py-1 px-2 text-right font-normal">消費税額</th>
+                  </tr>
+                </thead>
+                <tbody class="leading-relaxed">
+                  <tr>
+                    <td class="py-0.5 px-2 text-center">10%対象</td>
+                    <td class="py-0.5 px-2 text-right">${ex10.toLocaleString('ja-JP')}</td>
+                    <td class="py-0.5 px-2 text-right">${tax10.toLocaleString('ja-JP')}</td>
+                  </tr>
+                  <tr>
+                    <td class="py-0.5 px-2 text-center">軽減8%対象</td>
+                    <td class="py-0.5 px-2 text-right">${ex8.toLocaleString('ja-JP')}</td>
+                    <td class="py-0.5 px-2 text-right">${tax8.toLocaleString('ja-JP')}</td>
+                  </tr>
+                  <tr>
+                    <td class="py-0.5 px-2 text-center">0%対象</td>
+                    <td class="py-0.5 px-2 text-right">${ex0.toLocaleString('ja-JP')}</td>
+                    <td class="py-0.5 px-2 text-right">0</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-          ` : ''}
-        </div>
-      `;
-      const detailTitle = isStatement ? '支 払 明 細 書（項目別内訳）' : '御 請 求 明 細 書（項目別内訳）';
-      const detailHtml = `
-        <div class="${invoiceDocMode === 'set' ? 'page-break-before mt-10 pt-8 border-t-2 border-dashed border-slate-300' : ''} space-y-4">
-          <div class="flex justify-between items-center border-b border-slate-800 pb-2">
-            <h2 class="text-lg font-extrabold">${detailTitle}</h2>
-            <span class="text-xs font-bold text-slate-600">${escapeHtml(invoiceDraft.addressee)} ${escapeHtml(invoiceDraft.honorific)} / ${escapeHtml(invoiceDraft.periodLabel)}</span>
+
+            <div class="col-span-5 border-l border-slate-500">
+              <table class="w-full text-xs border-collapse">
+                <tr class="border-b border-slate-400">
+                  <td class="w-28 bg-[#0068b7] text-white text-center font-bold py-1.5 px-2 border-b border-white/30">小計</td>
+                  <td class="py-1.5 px-3 text-right font-semibold">${subTotal.toLocaleString('ja-JP')}</td>
+                </tr>
+                <tr class="border-b border-slate-400">
+                  <td class="w-28 bg-[#0068b7] text-white text-center font-bold py-1.5 px-2 border-b border-white/30">消費税</td>
+                  <td class="py-1.5 px-3 text-right font-semibold">${totalTax.toLocaleString('ja-JP')}</td>
+                </tr>
+                <tr>
+                  <td class="w-28 bg-[#0068b7] text-white text-center font-bold py-1.5 px-2">合計</td>
+                  <td class="py-1.5 px-3 text-right font-bold">${grandTotal.toLocaleString('ja-JP')}</td>
+                </tr>
+              </table>
+            </div>
           </div>
 
-          <table class="w-full text-[11px] border-collapse border border-slate-300">
+          <!-- 最下部: 備考バー -->
+          <div class="border-t border-slate-500">
+            <div class="bg-[#0068b7] text-white text-center text-xs font-bold py-1">備考</div>
+            <div class="min-h-[38px] px-3 py-1.5 text-xs whitespace-pre-wrap">${escapeHtml(invoiceDraft.note)}</div>
+          </div>
+        </div>
+      `;
+
+      // 「請求＋明細セット」モード時の2ページ目（案件別明細一覧）
+      const dRows = invoiceDraft.detailRows || [];
+      let sumDReward = 0, sumDGas = 0, sumDHigh = 0, sumDL8 = 0, sumDL10 = 0, sumDOther = 0, sumDEx = 0, sumDInc = 0;
+      dRows.forEach(r => {
+        sumDReward += toInt(r.reward);
+        sumDGas += toInt(r.gasoline);
+        sumDHigh += toInt(r.highway);
+        sumDL8 += toInt(r.lunch8);
+        sumDL10 += toInt(r.lunch10);
+        sumDOther += toInt(r.otherExpense);
+        sumDEx += toInt(r.exTax);
+        sumDInc += toInt(r.incTax);
+      });
+
+      const detailTitle = isStatement ? '支 払 明 細 書（案件別内訳）' : '請 求 明 細 書（案件別内訳）';
+      const detailHtml = `
+        <div class="${invoiceDocMode === 'set' ? 'page-break-before mt-10 pt-8 border-t-2 border-dashed border-slate-300' : ''} space-y-4">
+          <div class="flex justify-between items-center border-b-2 border-[#0068b7] pb-2">
+            <h2 class="text-base font-extrabold text-slate-900">${detailTitle}</h2>
+            <span class="text-xs font-bold text-slate-700">${escapeHtml(invoiceDraft.addressee)} ${escapeHtml(invoiceDraft.honorific)} / ${escapeHtml(invoiceDraft.periodLabel)}</span>
+          </div>
+
+          <table class="w-full text-[11px] border-collapse border border-slate-400">
             <thead>
-              <tr class="bg-slate-100">
-                <th class="border border-slate-300 py-1.5 px-1.5 text-left">実施日</th>
-                <th class="border border-slate-300 py-1.5 px-1.5 text-left">店舗・取材名</th>
-                <th class="border border-slate-300 py-1.5 px-1.5 text-right">報酬</th>
-                <th class="border border-slate-300 py-1.5 px-1.5 text-right">ガソリン</th>
-                <th class="border border-slate-300 py-1.5 px-1.5 text-right">高速代</th>
-                <th class="border border-slate-300 py-1.5 px-1.5 text-right">昼食8%</th>
-                <th class="border border-slate-300 py-1.5 px-1.5 text-right">昼食10%</th>
-                <th class="border border-slate-300 py-1.5 px-1.5 text-right">その他</th>
-                <th class="border border-slate-300 py-1.5 px-1.5 text-right">税抜小計</th>
-                <th class="border border-slate-300 py-1.5 px-1.5 text-right">税込金額</th>
+              <tr class="bg-[#0068b7] text-white font-bold">
+                <th class="border border-slate-400 py-1.5 px-1.5 text-center">実施日</th>
+                <th class="border border-slate-400 py-1.5 px-1.5 text-center">企業名・店舗名・取材名</th>
+                <th class="border border-slate-400 py-1.5 px-1.5 text-center">報酬</th>
+                <th class="border border-slate-400 py-1.5 px-1.5 text-center">ガソリン代</th>
+                <th class="border border-slate-400 py-1.5 px-1.5 text-center">高速代</th>
+                <th class="border border-slate-400 py-1.5 px-1.5 text-center">昼食代8%</th>
+                <th class="border border-slate-400 py-1.5 px-1.5 text-center">昼食代10%</th>
+                <th class="border border-slate-400 py-1.5 px-1.5 text-center">その他</th>
+                <th class="border border-slate-400 py-1.5 px-1.5 text-center">税抜小計</th>
+                <th class="border border-slate-400 py-1.5 px-1.5 text-center">税込金額</th>
               </tr>
             </thead>
             <tbody>
-              ${items.map(item => `
+              ${dRows.map(item => `
                 <tr>
                   <td class="border border-slate-300 py-1 px-1.5 whitespace-nowrap">${escapeHtml(item.date)}</td>
                   <td class="border border-slate-300 py-1 px-1.5">${escapeHtml(item.description)}</td>
@@ -2821,15 +3378,15 @@
             </tbody>
             <tfoot>
               <tr class="bg-slate-100 font-extrabold">
-                <td colspan="2" class="border border-slate-300 py-1.5 px-1.5 text-right">縦 計</td>
-                <td class="border border-slate-300 py-1.5 px-1.5 text-right">${formatCurrency(sumReward)}</td>
-                <td class="border border-slate-300 py-1.5 px-1.5 text-right">${formatCurrency(sumGas)}</td>
-                <td class="border border-slate-300 py-1.5 px-1.5 text-right">${formatCurrency(sumHigh)}</td>
-                <td class="border border-slate-300 py-1.5 px-1.5 text-right">${formatCurrency(sumL8)}</td>
-                <td class="border border-slate-300 py-1.5 px-1.5 text-right">${formatCurrency(sumL10)}</td>
-                <td class="border border-slate-300 py-1.5 px-1.5 text-right">${formatCurrency(sumOther)}</td>
-                <td class="border border-slate-300 py-1.5 px-1.5 text-right">${formatCurrency(sumEx)}</td>
-                <td class="border border-slate-300 py-1.5 px-1.5 text-right">${formatCurrency(sumInc)}</td>
+                <td colspan="2" class="border border-slate-400 py-1.5 px-1.5 text-right">縦 計</td>
+                <td class="border border-slate-400 py-1.5 px-1.5 text-right">${formatCurrency(sumDReward)}</td>
+                <td class="border border-slate-400 py-1.5 px-1.5 text-right">${formatCurrency(sumDGas)}</td>
+                <td class="border border-slate-400 py-1.5 px-1.5 text-right">${formatCurrency(sumDHigh)}</td>
+                <td class="border border-slate-400 py-1.5 px-1.5 text-right">${formatCurrency(sumDL8)}</td>
+                <td class="border border-slate-400 py-1.5 px-1.5 text-right">${formatCurrency(sumDL10)}</td>
+                <td class="border border-slate-400 py-1.5 px-1.5 text-right">${formatCurrency(sumDOther)}</td>
+                <td class="border border-slate-400 py-1.5 px-1.5 text-right">${formatCurrency(sumDEx)}</td>
+                <td class="border border-slate-400 py-1.5 px-1.5 text-right">${formatCurrency(sumDInc)}</td>
               </tr>
             </tfoot>
           </table>
@@ -2906,70 +3463,33 @@
 const SHEET_HEADERS = [
   '管理ID', 'ステータス', '委託元', '依頼元', '実施日', '種別',
   '企業名', '店舗名', '演者名または取材名', '担当者',
-  '報酬(税抜)', '交通費', 'ガソリン代', '高速代', '昼食代8%', '昼食代(10%)', 'その他経費',
+  '報酬(税抜)', '交通費', 'ガソリン代', '高速代', '昼食代8%', '昼食代10%', 'その他経費',
   '請求金額(税抜)', '請求金額(税込)', '支払報酬(税抜)', '支払経費(税抜)', '支払総額(税抜)', '支払総額(税込)', '特記事項'
 ];
 
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('【受注管理】ツール')
-    .addItem('管理IDを自動採番・重複修復', 'ensureSheetManagementIds')
     .addItem('実施日の###表示・書式を修復', 'fixSheetDates')
     .addToUi();
 }
 
-function onEdit(e) {
-  try {
-    ensureSheetManagementIds();
-  } catch (err) {}
-}
-
 function resolveOrderSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheets = ss.getSheets();
-  for (let i = 0; i < sheets.length; i++) {
-    const name = sheets[i].getName();
-    if (name === '受注管理' || name.indexOf('受注') !== -1) return sheets[i];
+  let sheet = ss.getSheetByName('受注管理');
+  if (!sheet) {
+    const sheets = ss.getSheets();
+    sheet = sheets.find(s => s.getLastRow() > 0) || sheets[0];
   }
-  return sheets[0];
+  return sheet;
 }
 
-function generateId_() {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-  let p1 = '', p2 = '';
-  for (let i = 0; i < 4; i++) {
-    p1 += chars.charAt(Math.floor(Math.random() * chars.length));
-    p2 += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return 'ORD-' + p1 + '-' + p2;
-}
-
-function ensureSheetManagementIds() {
-  const sheet = resolveOrderSheet();
-  const lastRow = sheet.getLastRow();
-  if (lastRow < 2) return;
-  const range = sheet.getRange(2, 1, lastRow - 1, 1);
-  const vals = range.getValues();
-  const seen = {};
-  let changed = false;
-  for (let i = 0; i < vals.length; i++) {
-    let id = String(vals[i][0] || '').trim();
-    if (!id || seen[id]) {
-      id = generateId_();
-      vals[i][0] = id;
-      changed = true;
-    }
-    seen[id] = true;
-  }
-  if (changed) range.setValues(vals);
-}
-
-function normalizeDateStr_(val) {
+function normalizeGasDate(val) {
   if (!val) return '';
   if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
     return Utilities.formatDate(val, 'Asia/Tokyo', 'yyyy-MM-dd');
   }
-  const s = String(val).trim();
+  const s = String(val).replace(/[\\u200B-\\u200D\\uFEFF]/g, '').trim();
   const m = s.match(/(20\\d{2})[\\/\\-\\.年](\\d{1,2})[\\/\\-\\.月](\\d{1,2})/);
   if (m) {
     return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
@@ -2977,72 +3497,49 @@ function normalizeDateStr_(val) {
   return s;
 }
 
-function fixSheetDates() {
-  const sheet = resolveOrderSheet();
-  sheet.setColumnWidth(5, 120);
-  const lastRow = sheet.getLastRow();
-  if (lastRow >= 2) {
-    const rng = sheet.getRange(2, 5, lastRow - 1, 1);
-    const vals = rng.getValues();
-    for (let i = 0; i < vals.length; i++) {
-      if (vals[i][0]) vals[i][0] = normalizeDateStr_(vals[i][0]);
-    }
-    rng.setNumberFormat('@').setValues(vals);
-  }
-  SpreadsheetApp.flush();
-}
-
 function doGet(e) {
-  const params = (e && e.parameter) || {};
-  if (params.action === 'repair_hashes') {
-    ensureSheetManagementIds();
-    fixSheetDates();
-  }
-  ensureSheetManagementIds();
   const sheet = resolveOrderSheet();
   const lastRow = sheet.getLastRow();
   const lastCol = Math.max(sheet.getLastColumn(), SHEET_HEADERS.length);
-  const orders = [];
+  const rows = [];
 
   if (lastRow >= 2) {
-    const rawVals = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
-    const dispVals = sheet.getRange(2, 1, lastRow - 1, lastCol).getDisplayValues();
-    for (let i = 0; i < rawVals.length; i++) {
-      const r = rawVals[i];
-      const d = dispVals[i];
-      if (!r.join('').trim()) continue;
-      orders.push({
+    const rawValues = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+    rawValues.forEach(r => {
+      if (r.every(cell => cell === '' || cell === null)) return;
+      rows.push({
         id: String(r[0] || '').trim(),
         status: String(r[1] || '確定').trim(),
         consignor: String(r[2] || '').trim(),
         client: String(r[3] || '').trim(),
-        date: normalizeDateStr_(r[4] || d[4]),
+        date: normalizeGasDate(r[4]),
         type: String(r[5] || '').trim(),
         company: String(r[6] || '').trim(),
         store: String(r[7] || '').trim(),
         talent: String(r[8] || '').trim(),
         staff: String(r[9] || '').trim(),
-        reward: r[10],
+        reward: r[10] || 0,
         transportType: String(r[11] || '').trim(),
-        gasoline: r[12],
-        highway: r[13],
-        lunch8: r[14],
-        lunch10: r[15],
-        otherExpense: r[16],
-        billingExTax: r[17],
-        billingIncTax: r[18],
-        payRewardExTax: r[19],
-        payExpenseExTax: r[20],
-        payTotalExTax: r[21],
-        payTotalIncTax: r[22],
+        gasoline: r[12] || 0,
+        highway: r[13] || 0,
+        lunch8: r[14] || 0,
+        lunch10: r[15] || 0,
+        otherExpense: r[16] || 0,
+        billingExTax: r[17] || 0,
+        billingIncTax: r[18] || 0,
+        payRewardExTax: r[19] || 0,
+        payExpenseExTax: r[20] || 0,
+        payTotalExTax: r[21] || 0,
+        payTotalIncTax: r[22] || 0,
         note: String(r[23] || '').trim()
       });
-    }
+    });
   }
 
-  const payload = JSON.stringify({ status: 'ok', orders: orders });
-  if (params.callback) {
-    return ContentService.createTextOutput(params.callback + '(' + payload + ')')
+  const payload = JSON.stringify({ status: 'ok', orders: rows });
+  const callback = e && e.parameter && e.parameter.callback;
+  if (callback) {
+    return ContentService.createTextOutput(callback + '(' + payload + ')')
       .setMimeType(ContentService.MimeType.JAVASCRIPT);
   }
   return ContentService.createTextOutput(payload)
@@ -3050,58 +3547,60 @@ function doGet(e) {
 }
 
 function doPost(e) {
-  const sheet = resolveOrderSheet();
-  const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-  const list = Array.isArray(body.orders) ? body.orders : [];
+  const body = JSON.parse(e.postData.contents || '{}');
+  if (body.action === 'repair_hashes') {
+    fixSheetDates();
+    return ContentService.createTextOutput(JSON.stringify({ status: 'ok' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
 
+  const sheet = resolveOrderSheet();
+  const list = Array.isArray(body.orders) ? body.orders : [];
   sheet.clearContents();
-  sheet.getRange(1, 1, 1, SHEET_HEADERS.length).setValues([SHEET_HEADERS]).setFontWeight('bold');
+  sheet.getRange(1, 1, 1, SHEET_HEADERS.length).setValues([SHEET_HEADERS]);
 
   if (list.length > 0) {
-    const rows = list.map(o => [
-      o.id || generateId_(),
-      o.status || '確定',
-      o.consignor || '',
-      o.client || '',
-      o.date || '',
-      o.type || '',
-      o.company || '',
-      o.store || '',
-      o.talent || '',
-      o.staff || '',
-      Number(o.reward) || 0,
-      o.transportType || '',
-      Number(o.gasoline) || 0,
-      Number(o.highway) || 0,
-      Number(o.lunch8) || 0,
-      Number(o.lunch10) || 0,
-      Number(o.otherExpense) || 0,
-      Number(o.billingExTax) || 0,
-      Number(o.billingIncTax) || 0,
-      Number(o.payRewardExTax) || 0,
-      Number(o.payExpenseExTax) || 0,
-      Number(o.payTotalExTax) || 0,
-      Number(o.payTotalIncTax) || 0,
-      o.note || ''
+    const matrix = list.map(o => [
+      o.id || '', o.status || '確定', o.consignor || '', o.client || '',
+      o.date || '', o.type || '', o.company || '', o.store || '',
+      o.talent || '', o.staff || '', Number(o.reward || 0), o.transportType || '',
+      Number(o.gasoline || 0), Number(o.highway || 0), Number(o.lunch8 || 0),
+      Number(o.lunch10 || 0), Number(o.otherExpense || 0),
+      Number(o.billingExTax || 0), Number(o.billingIncTax || 0),
+      Number(o.payRewardExTax || 0), Number(o.payExpenseExTax || 0),
+      Number(o.payTotalExTax || 0), Number(o.payTotalIncTax || 0), o.note || ''
     ]);
-    sheet.getRange(2, 5, rows.length, 1).setNumberFormat('@');
-    sheet.getRange(2, 1, rows.length, SHEET_HEADERS.length).setValues(rows);
+    sheet.getRange(2, 1, matrix.length, SHEET_HEADERS.length).setValues(matrix);
+    sheet.getRange(2, 5, matrix.length, 1).setNumberFormat('@');
   }
-  sheet.setColumnWidth(5, 120);
+  sheet.setColumnWidth(5, 115);
   SpreadsheetApp.flush();
 
   return ContentService.createTextOutput(JSON.stringify({ status: 'ok', count: list.length }))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function fixSheetDates() {
+  const sheet = resolveOrderSheet();
+  sheet.setColumnWidth(5, 115);
+  const lastRow = sheet.getLastRow();
+  if (lastRow >= 2) {
+    const range = sheet.getRange(2, 5, lastRow - 1, 1);
+    const vals = range.getValues().map(r => [normalizeGasDate(r[0])]);
+    range.setNumberFormat('@');
+    range.setValues(vals);
+  }
+  SpreadsheetApp.flush();
 }`;
     }
 
     function openSheetsModal() {
-      const input = document.getElementById('gasUrlInput');
-      if (input) input.value = gasUrl || FIXED_GAS_URL;
-      const toggle = document.getElementById('autoSyncToggle');
-      if (toggle) toggle.checked = autoSyncEnabled;
-      const box = document.getElementById('gasScriptBox');
-      if (box) box.value = getGasTemplateScript();
+      const urlInput = document.getElementById('gasUrlInput');
+      const autoToggle = document.getElementById('autoSyncToggle');
+      const scriptBox = document.getElementById('gasScriptBox');
+      if (urlInput) urlInput.value = gasUrl || FIXED_GAS_URL;
+      if (autoToggle) autoToggle.checked = autoSyncEnabled;
+      if (scriptBox) scriptBox.value = getGasTemplateScript();
       document.getElementById('sheetsModal').classList.add('is-open');
     }
 
@@ -3110,70 +3609,65 @@ function doPost(e) {
     }
 
     function saveGasUrl() {
-      const input = document.getElementById('gasUrlInput');
-      const newUrl = input ? input.value.trim() : '';
-      if (!isValidGasWebAppUrl(newUrl)) {
+      const inputVal = document.getElementById('gasUrlInput')?.value.trim() || '';
+      if (!isValidGasWebAppUrl(inputVal)) {
         showToast('有効なGAS WebアプリURL（https://script.google.com/.../exec）を入力してください', 'error');
-        if (input) input.focus();
         return;
       }
-      persistGasUrlEverywhere(newUrl);
-      closeSheetsModal();
-      showToast('新しいGAS WebアプリURLを保存し、スプレッドシートへ接続します...', 'success');
+      persistGasUrlEverywhere(inputVal);
+      hideDiagnosticBanner();
+      showToast('連携URLを保存しました。データを取得します...', 'success');
       fetchFromGoogleSheets(true);
     }
 
     function resetGasUrlToDefault() {
-      const input = document.getElementById('gasUrlInput');
-      if (input) input.value = FIXED_GAS_URL;
       persistGasUrlEverywhere(FIXED_GAS_URL);
-      showToast('初期設定のGAS WebアプリURLに戻しました', 'info');
+      const urlInput = document.getElementById('gasUrlInput');
+      if (urlInput) urlInput.value = FIXED_GAS_URL;
+      showToast('初期URLに戻しました', 'info');
+      fetchFromGoogleSheets(true);
     }
 
     function toggleAutoSyncSetting() {
       autoSyncEnabled = !!document.getElementById('autoSyncToggle')?.checked;
       saveStateToStorage();
-    }
-
-    function copyTextFallback(text, successMsg) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast(successMsg, 'success');
-      } catch (e) {
-        showToast('コピーに失敗しました', 'error');
-      }
-      document.body.removeChild(ta);
+      showToast(autoSyncEnabled ? '即時自動送信をONにしました' : '即時自動送信をOFFにしました', 'info');
     }
 
     function copyGasScript() {
-      copyTextFallback(getGasTemplateScript(), 'GASコード（コード.gs用）をコピーしました');
+      const box = document.getElementById('gasScriptBox');
+      if (!box) return;
+      box.value = getGasTemplateScript();
+      box.select();
+      box.setSelectionRange(0, 99999);
+      document.execCommand('copy');
+      showToast('GASコード（コード.gs用）をコピーしました', 'success');
     }
 
-    function buildUrlEmbeddedHtml() {
-      const targetUrl = isValidGasWebAppUrl(gasUrl) ? gasUrl : FIXED_GAS_URL;
-      const cloned = document.documentElement.cloneNode(true);
-      cloned.querySelectorAll('.app-modal').forEach(m => m.classList.remove('is-open'));
-      const urlInput = cloned.querySelector('#gasUrlInput');
-      if (urlInput) urlInput.setAttribute('value', targetUrl);
-      const listEl = cloned.querySelector('#orderListContainer');
-      if (listEl) listEl.innerHTML = '';
-      let html = '<!DOCTYPE html>\n' + cloned.outerHTML;
-      html = html.replace(/const FIXED_GAS_URL = '[^']*';/, () => `const FIXED_GAS_URL = '${targetUrl}';`);
+    function buildCleanEmbeddedHtml() {
+      const clone = document.documentElement.cloneNode(true);
+      clone.querySelectorAll('.app-modal').forEach(m => m.classList.remove('is-open'));
+      const urlInp = clone.querySelector('#gasUrlInput');
+      if (urlInp) urlInp.setAttribute('value', gasUrl || FIXED_GAS_URL);
+      let html = '<!DOCTYPE html>\n' + clone.outerHTML;
+      html = html.replace(/const FIXED_GAS_URL = '[^']*';/, `const FIXED_GAS_URL = '${(gasUrl || FIXED_GAS_URL).replace(/'/g, "\\'")}';`);
       return html;
     }
 
     function copyUrlEmbeddedHtml() {
-      copyTextFallback(buildUrlEmbeddedHtml(), 'URL固定済みHTMLをコピーしました');
+      const html = buildCleanEmbeddedHtml();
+      const ta = document.createElement('textarea');
+      ta.value = html;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('URL固定済みHTMLをクリップボードにコピーしました', 'success');
     }
 
     function downloadUrlEmbeddedHtml() {
-      const blob = new Blob([buildUrlEmbeddedHtml()], { type: 'text/html;charset=utf-8;' });
+      const html = buildCleanEmbeddedHtml();
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -3182,12 +3676,13 @@ function doPost(e) {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('URL固定済み index.html を保存しました', 'success');
+      showToast('URL固定済みHTML（index.html）を保存しました', 'success');
     }
 
-    function fetchJsonpFromGas(url) {
+    function fetchJsonpFromGas(targetUrl) {
       return new Promise((resolve, reject) => {
-        const cbName = 'gasCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+        const cbName = 'gasJsonpCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+        const sep = targetUrl.includes('?') ? '&' : '?';
         const script = document.createElement('script');
         const timer = setTimeout(() => {
           cleanup();
@@ -3204,72 +3699,65 @@ function doPost(e) {
           cleanup();
           resolve(data);
         };
-
-        const sep = url.includes('?') ? '&' : '?';
-        script.src = `${url}${sep}action=get_orders&callback=${cbName}&_t=${Date.now()}`;
         script.onerror = () => {
           cleanup();
-          reject(new Error('JSONP load error'));
+          reject(new Error('JSONP script error'));
         };
+        script.src = `${targetUrl}${sep}action=get_orders&callback=${cbName}&_t=${Date.now()}`;
         document.body.appendChild(script);
       });
     }
 
     async function fetchFromGoogleSheets(manual = false) {
       if (!isValidGasWebAppUrl(gasUrl)) {
-        if (manual) openSheetsModal();
+        if (manual) showToast('連携URLが設定されていません', 'error');
         return;
       }
       if (isFetchingSheets) return;
       isFetchingSheets = true;
-
       const btn = document.getElementById('btnFetchSheets');
       if (btn) btn.textContent = '取得中...';
 
       try {
         let data = null;
         try {
-          const sep = gasUrl.includes('?') ? '&' : '?';
           const controller = new AbortController();
           const timer = setTimeout(() => controller.abort(), 8000);
+          const sep = gasUrl.includes('?') ? '&' : '?';
           const res = await fetch(`${gasUrl}${sep}action=get_orders&_t=${Date.now()}`, {
             method: 'GET',
             signal: controller.signal
           });
           clearTimeout(timer);
-          if (res.ok) data = await res.json();
+          if (res.ok) {
+            data = await res.json();
+          }
         } catch (fetchErr) {
-          // CORS制限やタイムアウト時はJSONPフォールバックへ移行
-        }
-
-        if (!data || !Array.isArray(data.orders)) {
           data = await fetchJsonpFromGas(gasUrl);
         }
 
         if (data && Array.isArray(data.orders)) {
           orders = data.orders.map(normalizeOrderRecord);
           orders.forEach(autoRegisterMastersFromOrder);
-          hasPendingSync = false;
           saveStateToStorage();
-          updateSheetsBadge();
           updatePeriodSelectors();
           populateFilterDropdowns();
           renderOrders();
           if (!document.getElementById('viewDashboard').classList.contains('hidden')) renderDashboard();
           if (!document.getElementById('viewCalendar').classList.contains('hidden')) renderCalendar();
-          hideDiagnosticBanner();
 
           const nowStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
           const syncLabel = document.getElementById('lastSyncTimeLabel');
-          if (syncLabel) syncLabel.textContent = `取得済 ${nowStr}`;
-          if (manual) showToast(`スプレッドシートから ${orders.length}件 を取得しました`, 'success');
+          if (syncLabel) syncLabel.textContent = `同期済 ${nowStr}`;
+          hideDiagnosticBanner();
+          if (manual) showToast(`スプレッドシートから${orders.length}件を取得しました`, 'success');
         } else {
-          throw new Error('Invalid GAS response');
+          throw new Error('不正なレスポンス形式');
         }
       } catch (err) {
         if (manual) {
-          showToast('シートからの取得に失敗しました。GASのデプロイ設定をご確認ください', 'error');
-          showDiagnosticBanner('スプレッドシートからの取得に失敗しました。GASのウェブアプリが「アクセスできるユーザー：全員」で新バージョンとしてデプロイされているかご確認ください。');
+          showToast('スプレッドシートからの取得に失敗しました', 'error');
+          showDiagnosticBanner('スプレッドシートからの取得に失敗しました。GAS側の「アクセスできるユーザー」が「全員」になっているか、URLが正しいか「連携設定」からご確認ください。');
         }
       } finally {
         isFetchingSheets = false;
@@ -3277,31 +3765,28 @@ function doPost(e) {
       }
     }
 
+    function syncAllToGoogleSheets(manual = false) {
+      if (!isValidGasWebAppUrl(gasUrl)) {
+        if (manual) showToast('連携URLが設定されていません', 'error');
+        return;
+      }
+      if (manual && orders.length === 0) {
+        document.getElementById('emptySyncConfirmModal').classList.add('is-open');
+        return;
+      }
+      executeSyncToGoogleSheets(manual);
+    }
+
     function closeEmptySyncModal() {
-      document.getElementById('emptySyncConfirmModal')?.classList.remove('is-open');
+      document.getElementById('emptySyncConfirmModal').classList.remove('is-open');
     }
 
     function confirmEmptySyncToSheets() {
       closeEmptySyncModal();
-      executeSyncToGoogleSheets(true, true);
+      executeSyncToGoogleSheets(true);
     }
 
-    async function syncAllToGoogleSheets(manual = false) {
-      if (!isValidGasWebAppUrl(gasUrl)) {
-        if (manual) openSheetsModal();
-        return;
-      }
-      if (orders.length === 0) {
-        if (manual) {
-          document.getElementById('emptySyncConfirmModal')?.classList.add('is-open');
-        }
-        return;
-      }
-      await executeSyncToGoogleSheets(manual, false);
-    }
-
-    async function executeSyncToGoogleSheets(manual = false, allowEmpty = false) {
-      if (orders.length === 0 && !allowEmpty) return;
+    async function executeSyncToGoogleSheets(manual = false) {
       if (isSyncingSheets) {
         queuedSyncRequest = true;
         return;
@@ -3311,82 +3796,100 @@ function doPost(e) {
       if (btn) btn.textContent = '送信中...';
 
       try {
-        const sortedPayload = sortOrdersList(orders);
-        await fetch(gasUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'sync_orders', orders: sortedPayload })
+        const sortedForSheet = sortOrdersList(orders);
+        const payload = JSON.stringify({
+          action: 'sync_all',
+          orders: sortedForSheet
         });
+
+        try {
+          const res = await fetch(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: payload
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+        } catch (corsErr) {
+          await fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: payload
+          });
+        }
+
         hasPendingSync = false;
         saveStateToStorage();
         updateSheetsBadge();
         const nowStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
         const syncLabel = document.getElementById('lastSyncTimeLabel');
         if (syncLabel) syncLabel.textContent = `反映済 ${nowStr}`;
-        if (manual) showToast(`スプレッドシートへ ${sortedPayload.length}件 を反映しました`, 'success');
+        if (manual) showToast(`スプレッドシートへ${sortedForSheet.length}件を反映しました`, 'success');
       } catch (err) {
         hasPendingSync = true;
         saveStateToStorage();
         updateSheetsBadge();
-        if (manual) showToast('シートへの反映に失敗しました（次回自動再送します）', 'error');
+        if (manual) showToast('スプレッドシートへの送信に失敗しました（未送信キューに保持）', 'error');
       } finally {
         isSyncingSheets = false;
         if (btn) btn.textContent = 'シートへ反映';
         if (queuedSyncRequest) {
           queuedSyncRequest = false;
-          executeSyncToGoogleSheets(false, allowEmpty);
+          executeSyncToGoogleSheets(false);
         }
       }
     }
 
     async function triggerRemoteRepairHashes() {
       if (!isValidGasWebAppUrl(gasUrl)) return;
-      showToast('シートの###表示・管理ID修復を実行しています...', 'info');
       try {
-        const sep = gasUrl.includes('?') ? '&' : '?';
-        await fetch(`${gasUrl}${sep}action=repair_hashes&_t=${Date.now()}`, { mode: 'no-cors' });
-        setTimeout(() => fetchFromGoogleSheets(true), 1200);
-      } catch (e) {}
+        await fetch(gasUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'repair_hashes' })
+        });
+        showToast('シートの###表示・日付書式修復リクエストを送信しました', 'success');
+      } catch (e) {
+        showToast('修復リクエストの送信に失敗しました', 'error');
+      }
     }
 
     // =========================================================================
-    // 初期化処理
+    // 初期化・キーボード＆オンライン復帰イベント設定
     // =========================================================================
     function initApp() {
+      document.querySelectorAll('.app-modal').forEach(m => m.classList.remove('is-open'));
       loadStateFromStorage();
-      updateSheetsBadge();
+      loadInvoiceIssuerProfile();
       populateAllFormDropdowns();
       updatePeriodSelectors();
       populateFilterDropdowns();
       renderOrders();
+      recalcFormAmounts('new');
 
-      // モーダルの背景クリック＆Escapeキーで閉じる操作を統一
-      document.querySelectorAll('.app-modal').forEach(modal => {
-        modal.addEventListener('click', (e) => {
-          if (e.target === modal) {
-            modal.classList.remove('is-open');
-          }
-        });
-      });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          document.querySelectorAll('.app-modal.is-open').forEach(m => m.classList.remove('is-open'));
-        }
-      });
-
-      // 立ち上げ時にスプレッドシートから最新データを自動取得
       if (isValidGasWebAppUrl(gasUrl)) {
         fetchFromGoogleSheets(false);
       }
-
-      // 回線復帰時の未送信データ自動再送
-      window.addEventListener('online', () => {
-        if (hasPendingSync && isValidGasWebAppUrl(gasUrl)) {
-          syncAllToGoogleSheets(false);
-        }
-      });
     }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.app-modal.is-open').forEach(m => m.classList.remove('is-open'));
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (e.target && e.target.classList && e.target.classList.contains('app-modal')) {
+        e.target.classList.remove('is-open');
+      }
+    });
+
+    window.addEventListener('online', () => {
+      if (hasPendingSync && isValidGasWebAppUrl(gasUrl)) {
+        executeSyncToGoogleSheets(false);
+      }
+    });
 
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', initApp);
