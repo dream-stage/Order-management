@@ -315,21 +315,21 @@
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">交通費</label>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">交通費(税抜)</label>
               <select id="newTransportType" onchange="updateSelectStyle(this); recalcFormAmounts('new')" class="w-full rounded-xl border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold">
-                <option value="">交通費を選択</option>
+                <option value="">交通費(税抜)を選択</option>
                 <option value="実費">実費</option>
                 <option value="込み">込み</option>
               </select>
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">ガソリン代</label>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">ガソリン代(税抜)</label>
               <input type="number" id="newGasoline" oninput="recalcFormAmounts('new')" placeholder="0" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">高速代</label>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">高速代(税抜)</label>
               <input type="number" id="newHighway" oninput="recalcFormAmounts('new')" placeholder="0" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
             </div>
 
@@ -344,7 +344,7 @@
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">その他経費</label>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">その他経費(税抜)</label>
               <input type="number" id="newOtherExpense" oninput="recalcFormAmounts('new')" placeholder="0" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
             </div>
           </div>
@@ -602,19 +602,19 @@
             <input type="number" id="editReward" oninput="recalcFormAmounts('edit')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">交通費</label>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">交通費(税抜)</label>
             <select id="editTransportType" onchange="updateSelectStyle(this); recalcFormAmounts('edit')" class="w-full rounded-xl border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold">
-              <option value="">交通費を選択</option>
+              <option value="">交通費(税抜)を選択</option>
               <option value="実費">実費</option>
               <option value="込み">込み</option>
             </select>
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">ガソリン代</label>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">ガソリン代(税抜)</label>
             <input type="number" id="editGasoline" oninput="recalcFormAmounts('edit')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">高速代</label>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">高速代(税抜)</label>
             <input type="number" id="editHighway" oninput="recalcFormAmounts('edit')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
           </div>
           <div>
@@ -626,7 +626,7 @@
             <input type="number" id="editLunch10" oninput="recalcFormAmounts('edit')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">その他経費</label>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">その他経費(税抜)</label>
             <input type="number" id="editOtherExpense" oninput="recalcFormAmounts('edit')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
           </div>
         </div>
@@ -1787,7 +1787,7 @@
                 <span>請求税抜: <strong class="text-indigo-700">${formatCurrency(o.billingExTax)}</strong></span>
                 <span>支払税抜: <strong class="text-rose-600">${formatCurrency(o.payTotalExTax)}</strong></span>
                 <span>粗利税抜: <strong class="text-emerald-700">${formatCurrency(profitEx)}</strong></span>
-                ${o.transportType ? `<span class="text-[11px] text-slate-500">交通費: ${escapeHtml(o.transportType)}</span>` : ''}
+                ${o.transportType ? `<span class="text-[11px] text-slate-500">交通費(税抜): ${escapeHtml(o.transportType)}</span>` : ''}
               </div>
               ${o.note ? `<div class="text-[11px] text-slate-500 bg-slate-50 px-2 py-0.5 rounded-lg">備考: ${escapeHtml(o.note)}</div>` : ''}
             </div>
@@ -2451,7 +2451,7 @@
       const headers = [
         '管理ID', 'ステータス', '委託元', '依頼元', '実施日', '種別',
         '企業名', '店舗名', '演者名または取材名', '担当者',
-        '報酬(税抜)', '交通費', 'ガソリン代', '高速代', '昼食代8%', '昼食代10%', 'その他経費',
+        '報酬(税抜)', '交通費(税抜)', 'ガソリン代(税抜)', '高速代(税抜)', '昼食代8%', '昼食代10%', 'その他経費(税抜)',
         '請求金額(税抜)', '請求金額(税込)', '支払報酬(税抜)', '支払経費(税抜)', '支払総額(税抜)', '支払総額(税込)', '特記事項'
       ];
       const rows = list.map(o => [
@@ -2699,10 +2699,10 @@
 
       const summaryItems = [
         { summary: 'アテンド/ディレクター/取材', qty: rewardCount, unit: '件', unitPrice: '', taxRate: 10, amount: rewardSumEx },
-        { summary: 'ガソリン代', qty: gasCount, unit: '件', unitPrice: '', taxRate: 10, amount: gasSumEx },
-        { summary: '高速料金', qty: highCount, unit: '件', unitPrice: '', taxRate: 10, amount: highSumEx },
+        { summary: 'ガソリン代(税抜)', qty: gasCount, unit: '件', unitPrice: '', taxRate: 10, amount: gasSumEx },
+        { summary: '高速料金(税抜)', qty: highCount, unit: '件', unitPrice: '', taxRate: 10, amount: highSumEx },
         { summary: '宿泊費', qty: 0, unit: '件', unitPrice: '', taxRate: 10, amount: 0 },
-        { summary: '雑費', qty: otherCount, unit: '件', unitPrice: '', taxRate: 10, amount: otherSumEx }
+        { summary: '雑費(税抜)', qty: otherCount, unit: '件', unitPrice: '', taxRate: 10, amount: otherSumEx }
       ];
       if (lunch8Count > 0 || lunch8SumEx > 0) {
         summaryItems.push({ summary: '※昼食代（軽減8%）', qty: lunch8Count, unit: '件', unitPrice: '', taxRate: 8, amount: lunch8SumEx });
@@ -3374,12 +3374,12 @@
               <tr class="bg-[#0068b7] text-white font-bold">
                 <th class="border border-slate-400 py-1.5 px-1.5 text-center">実施日</th>
                 <th class="border border-slate-400 py-1.5 px-1.5 text-center">企業名・店舗名・取材名</th>
-                <th class="border border-slate-400 py-1.5 px-1.5 text-center">報酬</th>
-                <th class="border border-slate-400 py-1.5 px-1.5 text-center">ガソリン代</th>
-                <th class="border border-slate-400 py-1.5 px-1.5 text-center">高速代</th>
+                <th class="border border-slate-400 py-1.5 px-1.5 text-center">報酬(税抜)</th>
+                <th class="border border-slate-400 py-1.5 px-1.5 text-center">ガソリン代(税抜)</th>
+                <th class="border border-slate-400 py-1.5 px-1.5 text-center">高速代(税抜)</th>
                 <th class="border border-slate-400 py-1.5 px-1.5 text-center">昼食代8%</th>
                 <th class="border border-slate-400 py-1.5 px-1.5 text-center">昼食代10%</th>
-                <th class="border border-slate-400 py-1.5 px-1.5 text-center">その他</th>
+                <th class="border border-slate-400 py-1.5 px-1.5 text-center">その他経費(税抜)</th>
                 <th class="border border-slate-400 py-1.5 px-1.5 text-center">税抜小計</th>
                 <th class="border border-slate-400 py-1.5 px-1.5 text-center">税込金額</th>
               </tr>
@@ -3487,7 +3487,7 @@
 const SHEET_HEADERS = [
   '管理ID', 'ステータス', '委託元', '依頼元', '実施日', '種別',
   '企業名', '店舗名', '演者名または取材名', '担当者',
-  '報酬(税抜)', '交通費', 'ガソリン代', '高速代', '昼食代8%', '昼食代10%', 'その他経費',
+  '報酬(税抜)', '交通費(税抜)', 'ガソリン代(税抜)', '高速代(税抜)', '昼食代8%', '昼食代10%', 'その他経費(税抜)',
   '請求金額(税抜)', '請求金額(税込)', '支払報酬(税抜)', '支払経費(税抜)', '支払総額(税抜)', '支払総額(税込)', '特記事項'
 ];
 
