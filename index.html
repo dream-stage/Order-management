@@ -315,9 +315,9 @@
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">交通費(税抜)</label>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">交通費</label>
               <select id="newTransportType" onchange="updateSelectStyle(this); recalcFormAmounts('new')" class="w-full rounded-xl border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold">
-                <option value="">交通費(税抜)を選択</option>
+                <option value="">交通費を選択</option>
                 <option value="実費">実費</option>
                 <option value="込み">込み</option>
               </select>
@@ -602,9 +602,9 @@
             <input type="number" id="editReward" oninput="recalcFormAmounts('edit')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">交通費(税抜)</label>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">交通費</label>
             <select id="editTransportType" onchange="updateSelectStyle(this); recalcFormAmounts('edit')" class="w-full rounded-xl border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold">
-              <option value="">交通費(税抜)を選択</option>
+              <option value="">交通費を選択</option>
               <option value="実費">実費</option>
               <option value="込み">込み</option>
             </select>
@@ -1261,12 +1261,14 @@
       const defaultBillingEx = transportType === '実費' ? (reward + expenseSum) : reward;
       const defaultBillingInc = Math.round(defaultBillingEx * 1.1);
 
+      // すでに税抜として入力・保存されている金額を二重に税抜換算（÷1.1）しないよう保持
       const payRewardEx = raw.payRewardExTax !== undefined && raw.payRewardExTax !== '' && raw.payRewardExTax !== null
         ? toInt(raw.payRewardExTax)
-        : Math.round(reward / 1.1);
+        : reward;
+      const defaultPayExpenseEx = gasoline + highway + Math.round(lunch8 / 1.08) + Math.round(lunch10 / 1.1) + otherExpense;
       const payExpenseEx = raw.payExpenseExTax !== undefined && raw.payExpenseExTax !== '' && raw.payExpenseExTax !== null
         ? toInt(raw.payExpenseExTax)
-        : Math.round(expenseSum / 1.1);
+        : defaultPayExpenseEx;
       const payTotalEx = raw.payTotalExTax !== undefined && raw.payTotalExTax !== '' && raw.payTotalExTax !== null
         ? toInt(raw.payTotalExTax)
         : (payRewardEx + payExpenseEx);
@@ -1787,7 +1789,7 @@
                 <span>請求税抜: <strong class="text-indigo-700">${formatCurrency(o.billingExTax)}</strong></span>
                 <span>支払税抜: <strong class="text-rose-600">${formatCurrency(o.payTotalExTax)}</strong></span>
                 <span>粗利税抜: <strong class="text-emerald-700">${formatCurrency(profitEx)}</strong></span>
-                ${o.transportType ? `<span class="text-[11px] text-slate-500">交通費(税抜): ${escapeHtml(o.transportType)}</span>` : ''}
+                ${o.transportType ? `<span class="text-[11px] text-slate-500">交通費: ${escapeHtml(o.transportType)}</span>` : ''}
               </div>
               ${o.note ? `<div class="text-[11px] text-slate-500 bg-slate-50 px-2 py-0.5 rounded-lg">備考: ${escapeHtml(o.note)}</div>` : ''}
             </div>
@@ -2451,7 +2453,7 @@
       const headers = [
         '管理ID', 'ステータス', '委託元', '依頼元', '実施日', '種別',
         '企業名', '店舗名', '演者名または取材名', '担当者',
-        '報酬(税抜)', '交通費(税抜)', 'ガソリン代(税抜)', '高速代(税抜)', '昼食代8%', '昼食代10%', 'その他経費(税抜)',
+        '報酬(税抜)', '交通費', 'ガソリン代(税抜)', '高速代(税抜)', '昼食代8%', '昼食代10%', 'その他経費(税抜)',
         '請求金額(税抜)', '請求金額(税込)', '支払報酬(税抜)', '支払経費(税抜)', '支払総額(税抜)', '支払総額(税込)', '特記事項'
       ];
       const rows = list.map(o => [
@@ -2678,22 +2680,22 @@
         const gRaw = toInt(o.gasoline);
         if (gRaw > 0) {
           gasCount++;
-          gasSumEx += isStatement ? Math.round(gRaw / 1.1) : gRaw;
+          gasSumEx += gRaw;
         }
         const hRaw = toInt(o.highway);
         if (hRaw > 0) {
           highCount++;
-          highSumEx += isStatement ? Math.round(hRaw / 1.1) : hRaw;
+          highSumEx += hRaw;
         }
         const l8Raw = toInt(o.lunch8);
         if (l8Raw > 0) {
           lunch8Count++;
-          lunch8SumEx += isStatement ? Math.round(l8Raw / 1.08) : l8Raw;
+          lunch8SumEx += Math.round(l8Raw / 1.08);
         }
         const miscRaw = toInt(o.lunch10) + toInt(o.otherExpense);
         if (miscRaw > 0) {
           otherCount++;
-          otherSumEx += isStatement ? Math.round(miscRaw / 1.1) : miscRaw;
+          otherSumEx += Math.round(toInt(o.lunch10) / 1.1) + toInt(o.otherExpense);
         }
       });
 
@@ -3487,7 +3489,7 @@
 const SHEET_HEADERS = [
   '管理ID', 'ステータス', '委託元', '依頼元', '実施日', '種別',
   '企業名', '店舗名', '演者名または取材名', '担当者',
-  '報酬(税抜)', '交通費(税抜)', 'ガソリン代(税抜)', '高速代(税抜)', '昼食代8%', '昼食代10%', 'その他経費(税抜)',
+  '報酬(税抜)', '交通費', 'ガソリン代(税抜)', '高速代(税抜)', '昼食代8%', '昼食代10%', 'その他経費(税抜)',
   '請求金額(税抜)', '請求金額(税込)', '支払報酬(税抜)', '支払経費(税抜)', '支払総額(税抜)', '支払総額(税込)', '特記事項'
 ];
 
