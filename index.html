@@ -334,12 +334,12 @@
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">昼食代8%</label>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">昼食代8%(税抜)</label>
               <input type="number" id="newLunch8" oninput="recalcFormAmounts('new')" placeholder="0" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">昼食代10%</label>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">昼食代10%(税抜)</label>
               <input type="number" id="newLunch10" oninput="recalcFormAmounts('new')" placeholder="0" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
             </div>
 
@@ -618,11 +618,11 @@
             <input type="number" id="editHighway" oninput="recalcFormAmounts('edit')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">昼食代8%</label>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">昼食代8%(税抜)</label>
             <input type="number" id="editLunch8" oninput="recalcFormAmounts('edit')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">昼食代10%</label>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">昼食代10%(税抜)</label>
             <input type="number" id="editLunch10" oninput="recalcFormAmounts('edit')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
           </div>
           <div>
@@ -1261,11 +1261,11 @@
       const defaultBillingEx = transportType === '実費' ? (reward + expenseSum) : reward;
       const defaultBillingInc = Math.round(defaultBillingEx * 1.1);
 
-      // すでに税抜として入力・保存されている金額を二重に税抜換算（÷1.1）しないよう保持
+      // すでに税抜として入力・保存されている金額を二重に税抜換算（÷1.08 / ÷1.1）しないようそのまま保持
       const payRewardEx = raw.payRewardExTax !== undefined && raw.payRewardExTax !== '' && raw.payRewardExTax !== null
         ? toInt(raw.payRewardExTax)
         : reward;
-      const defaultPayExpenseEx = gasoline + highway + Math.round(lunch8 / 1.08) + Math.round(lunch10 / 1.1) + otherExpense;
+      const defaultPayExpenseEx = gasoline + highway + lunch8 + lunch10 + otherExpense;
       const payExpenseEx = raw.payExpenseExTax !== undefined && raw.payExpenseExTax !== '' && raw.payExpenseExTax !== null
         ? toInt(raw.payExpenseExTax)
         : defaultPayExpenseEx;
@@ -2453,7 +2453,7 @@
       const headers = [
         '管理ID', 'ステータス', '委託元', '依頼元', '実施日', '種別',
         '企業名', '店舗名', '演者名または取材名', '担当者',
-        '報酬(税抜)', '交通費', 'ガソリン代(税抜)', '高速代(税抜)', '昼食代8%', '昼食代10%', 'その他経費(税抜)',
+        '報酬(税抜)', '交通費', 'ガソリン代(税抜)', '高速代(税抜)', '昼食代8%(税抜)', '昼食代10%(税抜)', 'その他経費(税抜)',
         '請求金額(税抜)', '請求金額(税込)', '支払報酬(税抜)', '支払経費(税抜)', '支払総額(税抜)', '支払総額(税込)', '特記事項'
       ];
       const rows = list.map(o => [
@@ -2690,12 +2690,12 @@
         const l8Raw = toInt(o.lunch8);
         if (l8Raw > 0) {
           lunch8Count++;
-          lunch8SumEx += Math.round(l8Raw / 1.08);
+          lunch8SumEx += l8Raw;
         }
         const miscRaw = toInt(o.lunch10) + toInt(o.otherExpense);
         if (miscRaw > 0) {
           otherCount++;
-          otherSumEx += Math.round(toInt(o.lunch10) / 1.1) + toInt(o.otherExpense);
+          otherSumEx += miscRaw;
         }
       });
 
@@ -2707,7 +2707,7 @@
         { summary: '雑費(税抜)', qty: otherCount, unit: '件', unitPrice: '', taxRate: 10, amount: otherSumEx }
       ];
       if (lunch8Count > 0 || lunch8SumEx > 0) {
-        summaryItems.push({ summary: '※昼食代（軽減8%）', qty: lunch8Count, unit: '件', unitPrice: '', taxRate: 8, amount: lunch8SumEx });
+        summaryItems.push({ summary: '※昼食代8%(税抜)', qty: lunch8Count, unit: '件', unitPrice: '', taxRate: 8, amount: lunch8SumEx });
       }
 
       const periodText = targetMonth === 'ALL'
@@ -2729,7 +2729,7 @@
         items: summaryItems,
         detailRows: targetOrders.map(o => {
           const shortDate = o.date ? `${Number(o.date.split('-')[1])}/${Number(o.date.split('-')[2])}` : '未定';
-          const lunch8Ex = Math.round(toInt(o.lunch8) / 1.08);
+          const lunch8Ex = toInt(o.lunch8);
           return {
             date: o.date ? o.date.replace(/-/g, '/') : '未定',
             shortDate,
@@ -3379,8 +3379,8 @@
                 <th class="border border-slate-400 py-1.5 px-1.5 text-center">報酬(税抜)</th>
                 <th class="border border-slate-400 py-1.5 px-1.5 text-center">ガソリン代(税抜)</th>
                 <th class="border border-slate-400 py-1.5 px-1.5 text-center">高速代(税抜)</th>
-                <th class="border border-slate-400 py-1.5 px-1.5 text-center">昼食代8%</th>
-                <th class="border border-slate-400 py-1.5 px-1.5 text-center">昼食代10%</th>
+                <th class="border border-slate-400 py-1.5 px-1.5 text-center">昼食代8%(税抜)</th>
+                <th class="border border-slate-400 py-1.5 px-1.5 text-center">昼食代10%(税抜)</th>
                 <th class="border border-slate-400 py-1.5 px-1.5 text-center">その他経費(税抜)</th>
                 <th class="border border-slate-400 py-1.5 px-1.5 text-center">税抜小計</th>
                 <th class="border border-slate-400 py-1.5 px-1.5 text-center">税込金額</th>
@@ -3489,7 +3489,7 @@
 const SHEET_HEADERS = [
   '管理ID', 'ステータス', '委託元', '依頼元', '実施日', '種別',
   '企業名', '店舗名', '演者名または取材名', '担当者',
-  '報酬(税抜)', '交通費', 'ガソリン代(税抜)', '高速代(税抜)', '昼食代8%', '昼食代10%', 'その他経費(税抜)',
+  '報酬(税抜)', '交通費', 'ガソリン代(税抜)', '高速代(税抜)', '昼食代8%(税抜)', '昼食代10%(税抜)', 'その他経費(税抜)',
   '請求金額(税抜)', '請求金額(税込)', '支払報酬(税抜)', '支払経費(税抜)', '支払総額(税抜)', '支払総額(税込)', '特記事項'
 ];
 
