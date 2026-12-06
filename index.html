@@ -254,6 +254,7 @@
                 <option value="取材">取材</option>
                 <option value="アテンド">アテンド</option>
                 <option value="ディレクター">ディレクター</option>
+                <option value="販売会">販売会</option>
                 <option value="その他">その他</option>
               </select>
             </div>
@@ -563,6 +564,7 @@
               <option value="取材">取材</option>
               <option value="アテンド">アテンド</option>
               <option value="ディレクター">ディレクター</option>
+              <option value="販売会">販売会</option>
               <option value="その他">その他</option>
             </select>
           </div>
@@ -1657,10 +1659,14 @@
       const dates = Array.from(new Set(orders.map(o => o.date).filter(Boolean)))
         .sort((a, b) => sortAscending ? a.localeCompare(b) : b.localeCompare(a));
 
+      const baseTypes = ['取材', 'アテンド', 'ディレクター', '販売会', 'その他'];
+      const extraTypes = uniq(orders.map(o => o.type)).filter(t => !baseTypes.includes(t));
+      const orderedTypes = [...baseTypes, ...extraTypes];
+
       fill('filterConsignor', '1. 委託元(全て)', uniq(orders.map(o => o.consignor)));
       fill('filterClient', '2. 依頼元(全て)', uniq(orders.map(o => o.client)));
       fill('filterDate', '3. 実施日(全て)', dates);
-      fill('filterType', '4. 種別(全て)', uniq(orders.map(o => o.type)));
+      fill('filterType', '4. 種別(全て)', orderedTypes);
       fill('filterStore', '5. 企業・店舗(全て)', uniq(orders.map(o => [o.company, o.store].filter(Boolean).join(' '))));
       fill('filterTalent', '6. 演者名・取材名', uniq(orders.map(o => o.talent)));
       fill('filterStaff', '7. 担当者(全て)', uniq(orders.map(o => o.staff || '未定')));
@@ -2085,6 +2091,8 @@
             return 'bg-emerald-100 text-emerald-900 border border-emerald-200 hover:bg-emerald-200';
           case 'ディレクター':
             return 'bg-purple-100 text-purple-900 border border-purple-200 hover:bg-purple-200';
+          case '販売会':
+            return 'bg-orange-100 text-orange-900 border border-orange-200 hover:bg-orange-200';
           case 'その他':
             return 'bg-rose-100 text-rose-900 border border-rose-200 hover:bg-rose-200';
           default:
