@@ -2074,6 +2074,30 @@
       const firstDay = new Date(calendarYear, calendarMonth - 1, 1).getDay();
       const daysInMonth = new Date(calendarYear, calendarMonth, 0).getDate();
 
+      const getCalendarChipClass = (o) => {
+        if (o.status === '仮案件') {
+          return 'bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200';
+        }
+        switch (o.type) {
+          case '取材':
+            return 'bg-sky-100 text-sky-900 border border-sky-200 hover:bg-sky-200';
+          case 'アテンド':
+            return 'bg-emerald-100 text-emerald-900 border border-emerald-200 hover:bg-emerald-200';
+          case 'ディレクター':
+            return 'bg-purple-100 text-purple-900 border border-purple-200 hover:bg-purple-200';
+          case 'その他':
+            return 'bg-rose-100 text-rose-900 border border-rose-200 hover:bg-rose-200';
+          default:
+            return 'bg-indigo-100 text-indigo-900 border border-indigo-200 hover:bg-indigo-200';
+        }
+      };
+
+      const getStaffSurname = (staffName) => {
+        const s = String(staffName || '').trim();
+        if (!s || s === '未定') return '未定';
+        return s.split(/[\s　]+/)[0];
+      };
+
       let cellsHtml = '';
       for (let i = 0; i < firstDay; i++) {
         cellsHtml += `<div class="min-h-[96px] rounded-xl bg-slate-50/70 border border-slate-100 p-1.5"></div>`;
@@ -2083,14 +2107,22 @@
         const dateStr = `${ymPrefix}-${String(d).padStart(2, '0')}`;
         const dayOrders = sortOrdersList(orders.filter(o => o.date === dateStr));
         cellsHtml += `
-          <div class="min-h-[96px] rounded-xl bg-white border border-slate-200 p-1.5 flex flex-col gap-1">
-            <div class="text-xs font-extrabold text-slate-700">${d}</div>
-            <div class="space-y-1 overflow-y-auto max-h-[110px]">
-              ${dayOrders.map(o => `
-                <button type="button" onclick="openEditModal('${escapeHtml(o.id)}')" class="w-full text-left px-1.5 py-1 rounded-lg text-[10px] font-bold leading-tight truncate ${o.status === '仮案件' ? 'bg-amber-100 text-amber-900' : 'bg-indigo-50 text-indigo-900 hover:bg-indigo-100'}">
-                  ${escapeHtml(o.store || o.company || o.talent || '案件')}
-                </button>
-              `).join('')}
+          <div class="min-h-[96px] h-full rounded-xl bg-white border border-slate-200 p-1.5 flex flex-col gap-1">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-700">${d}</span>
+              ${dayOrders.length > 0 ? `<span class="text-[10px] font-bold text-slate-400">${dayOrders.length}件</span>` : ''}
+            </div>
+            <div class="space-y-1 flex-1">
+              ${dayOrders.map(o => {
+                const baseLabel = o.store || o.company || o.talent || '案件';
+                const surname = getStaffSurname(o.staff);
+                const fullLabel = `${baseLabel}（${surname}）`;
+                return `
+                  <button type="button" onclick="openEditModal('${escapeHtml(o.id)}')" title="${escapeHtml((o.type ? '[' + o.type + '] ' : '') + fullLabel)}" class="w-full text-left px-1.5 py-1 rounded-lg text-[10px] font-bold leading-snug break-words whitespace-normal transition ${getCalendarChipClass(o)}">
+                    ${escapeHtml(fullLabel)}
+                  </button>
+                `;
+              }).join('')}
             </div>
           </div>
         `;
