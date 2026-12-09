@@ -1665,6 +1665,7 @@
       const uniq = (arr) => Array.from(new Set(arr.filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ja'));
       const dates = Array.from(new Set(orders.map(o => o.date).filter(Boolean)))
         .sort((a, b) => sortAscending ? a.localeCompare(b) : b.localeCompare(a));
+      const months = Array.from(new Set(dates.map(d => d.slice(0, 7))));
 
       const baseTypes = ['取材', 'アテンド', 'ディレクター', '販売会', 'その他'];
       const extraTypes = uniq(orders.map(o => o.type)).filter(t => !baseTypes.includes(t));
@@ -1672,7 +1673,35 @@
 
       fill('filterConsignor', '1. 委託元(全て)', uniq(orders.map(o => o.consignor)));
       fill('filterClient', '2. 依頼元(全て)', uniq(orders.map(o => o.client)));
-      fill('filterDate', '3. 実施日(全て)', dates);
+
+      // 3. 実施日(全て)：1ヶ月まとめて選択（MONTH:YYYY-MM）＋ 個別日付の両方を表示
+      const dateEl = document.getElementById('filterDate');
+      if (dateEl) {
+        const prevDate = dateEl.value;
+        const validValues = new Set();
+        let dateHtml = '<option value="">3. 実施日(全て)</option>';
+        if (months.length > 0) {
+          dateHtml += '<optgroup label="▼ 1ヶ月まとめて選択">';
+          months.forEach(ym => {
+            const val = 'MONTH:' + ym;
+            validValues.add(val);
+            const [y, m] = ym.split('-');
+            dateHtml += `<option value="${val}">${Number(y)}年${Number(m)}月（1ヶ月まとめて）</option>`;
+          });
+          dateHtml += '</optgroup>';
+        }
+        if (dates.length > 0) {
+          dateHtml += '<optgroup label="▼ 日付ごとに選択">';
+          dates.forEach(d => {
+            validValues.add(d);
+            dateHtml += `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`;
+          });
+          dateHtml += '</optgroup>';
+        }
+        dateEl.innerHTML = dateHtml;
+        if (prevDate && validValues.has(prevDate)) dateEl.value = prevDate;
+      }
+
       fill('filterType', '4. 種別(全て)', orderedTypes);
       fill('filterStore', '5. 企業・店舗(全て)', uniq(orders.map(o => [o.company, o.store].filter(Boolean).join(' '))));
       fill('filterTalent', '6. 演者名・取材名', uniq(orders.map(o => o.talent)));
@@ -1701,7 +1730,14 @@
         if (selectedHeaderPeriod !== 'ALL' && (!o.date || !o.date.startsWith(selectedHeaderPeriod))) return false;
         if (fConsignor && o.consignor !== fConsignor) return false;
         if (fClient && o.client !== fClient) return false;
-        if (fDate && o.date !== fDate) return false;
+        if (fDate) {
+          if (fDate.startsWith('MONTH:')) {
+            const targetYm = fDate.slice('MONTH:'.length);
+            if (!o.date || !o.date.startsWith(targetYm)) return false;
+          } else if (o.date !== fDate) {
+            return false;
+          }
+        }
         if (fType && o.type !== fType) return false;
         if (fStore && [o.company, o.store].filter(Boolean).join(' ') !== fStore) return false;
         if (fTalent && o.talent !== fTalent) return false;
