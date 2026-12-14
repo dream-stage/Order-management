@@ -308,8 +308,8 @@
             </div>
           </div>
 
-          <!-- 3段目: 報酬・交通費・各経費（1円単位） -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+          <!-- 3段目: 報酬・交通費・各経費・相殺項目（1円単位） -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
             <div>
               <label class="block text-[11px] font-bold text-slate-600 mb-1">報酬(税抜)</label>
               <input type="number" id="newReward" oninput="recalcFormAmounts('new')" placeholder="0" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
@@ -335,22 +335,27 @@
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">昼食代8%(税抜)</label>
-              <input type="number" id="newLunch8" oninput="recalcFormAmounts('new')" placeholder="0" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">昼食代10%(税抜)</label>
+              <input type="number" id="newLunch10" oninput="recalcFormAmounts('new')" placeholder="0" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">昼食代10%(税抜)</label>
-              <input type="number" id="newLunch10" oninput="recalcFormAmounts('new')" placeholder="0" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">昼食代8%(税抜)</label>
+              <input type="number" id="newLunch8" oninput="recalcFormAmounts('new')" placeholder="0" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
             </div>
 
             <div>
               <label class="block text-[11px] font-bold text-slate-600 mb-1">その他経費(税抜)</label>
               <input type="number" id="newOtherExpense" oninput="recalcFormAmounts('new')" placeholder="0" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
             </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-amber-800 mb-1">相殺項目(税抜)</label>
+              <input type="number" id="newOffsetAmount" oninput="recalcFormAmounts('new')" placeholder="0" class="w-full rounded-xl border border-amber-300 bg-amber-50/40 px-2.5 py-1.5 text-xs font-bold text-right text-amber-900" />
+            </div>
           </div>
 
-          <!-- 4段目: 自動計算金額プレビュー ＋ 特記事項 ＋ 登録ボタン -->
+          <!-- 4段目: 自動計算金額プレビュー ＋ 相殺内容・特記事項 ＋ 登録ボタン -->
           <div class="flex flex-wrap items-end justify-between gap-3">
             <div class="flex flex-wrap items-center gap-3 bg-indigo-50/70 border border-indigo-100 rounded-xl px-3 py-2 text-xs">
               <div>
@@ -371,6 +376,10 @@
                 <span class="text-slate-500">支払総額(税抜/税込):</span>
                 <span id="newCalcPayTotal" class="font-extrabold text-rose-600 ml-1">¥0 / ¥0</span>
               </div>
+            </div>
+
+            <div class="flex-1 min-w-[160px] max-w-[240px]">
+              <input type="text" id="newOffsetLabel" placeholder="相殺項目名（例: 前払金相殺）" class="w-full rounded-xl border border-amber-300 bg-amber-50/30 px-3 py-2 text-xs font-semibold" />
             </div>
 
             <div class="flex-1 min-w-[200px]">
@@ -397,13 +406,13 @@
               <button type="button" id="sortOrderBtn" onclick="toggleSortOrder()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 transition">
                 日付: 昇順
               </button>
-              <button type="button" onclick="resetFilters()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 transition">
+              <button type="button" onclick="resetFilters()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
                 絞り込み解除
               </button>
             </div>
           </div>
 
-          <!-- 絞り込みフィルター（委託元 → 依頼元 → 実施日 → 種別 → 企業・店舗名 → 演者名・取材名 → 担当者 → ステータス） -->
+          <!-- 絞り込みフィルター（1〜8） -->
           <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
             <select id="filterConsignor" onchange="renderOrders()" class="rounded-xl border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold">
               <option value="">1. 委託元(全て)</option>
@@ -427,7 +436,7 @@
               <option value="">7. 担当者(全て)</option>
             </select>
             <select id="filterStatus" onchange="renderOrders()" class="rounded-xl border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold">
-              <option value="">ステータス(全て)</option>
+              <option value="">8. ステータス(全て)</option>
               <option value="確定">確定</option>
               <option value="仮案件">仮案件</option>
             </select>
@@ -460,12 +469,12 @@
             <div id="dashBillingTotal" class="text-lg font-extrabold text-sky-950 mt-1">¥0 / ¥0</div>
           </div>
           <div class="rounded-2xl bg-rose-50 border border-rose-100 p-3.5">
-            <div class="text-xs font-bold text-rose-700">支払総額（税抜 / 税込）</div>
+            <div class="text-xs font-bold text-rose-700">支払金額（税抜 / 税込）</div>
             <div id="dashPayoutTotal" class="text-lg font-extrabold text-rose-950 mt-1">¥0 / ¥0</div>
           </div>
           <div class="rounded-2xl bg-emerald-50 border border-emerald-100 p-3.5">
-            <div class="text-xs font-bold text-emerald-700">粗利益（税抜差額 / 粗利率）</div>
-            <div id="dashProfitTotal" class="text-lg font-extrabold text-emerald-950 mt-1">¥0 (0%)</div>
+            <div class="text-xs font-bold text-emerald-700">粗利金額（税抜 / 粗利率）</div>
+            <div id="dashProfitTotal" class="text-lg font-extrabold text-emerald-950 mt-1">¥0 (0.0%)</div>
           </div>
         </div>
 
@@ -601,11 +610,7 @@
             <select id="editStaff" onchange="updateSelectStyle(this)" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold">
               <option value="">担当者を選択</option>
               <option value="未定">未定</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
           <div>
             <label class="block text-[11px] font-bold text-slate-600 mb-1">報酬(税抜)</label>
             <input type="number" id="editReward" oninput="recalcFormAmounts('edit')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
@@ -627,16 +632,20 @@
             <input type="number" id="editHighway" oninput="recalcFormAmounts('edit')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">昼食代8%(税抜)</label>
-            <input type="number" id="editLunch8" oninput="recalcFormAmounts('edit')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
-          </div>
-          <div>
             <label class="block text-[11px] font-bold text-slate-600 mb-1">昼食代10%(税抜)</label>
             <input type="number" id="editLunch10" oninput="recalcFormAmounts('edit')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
           </div>
           <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">昼食代8%(税抜)</label>
+            <input type="number" id="editLunch8" oninput="recalcFormAmounts('edit')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
+          </div>
+          <div>
             <label class="block text-[11px] font-bold text-slate-600 mb-1">その他経費(税抜)</label>
             <input type="number" id="editOtherExpense" oninput="recalcFormAmounts('edit')" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-right" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-amber-800 mb-1">相殺項目(税抜)</label>
+            <input type="number" id="editOffsetAmount" oninput="recalcFormAmounts('edit')" class="w-full rounded-xl border border-amber-300 bg-amber-50/40 px-2.5 py-1.5 text-xs font-bold text-right text-amber-900" />
           </div>
         </div>
 
@@ -664,9 +673,15 @@
           </div>
         </div>
 
-        <div>
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">特記事項</label>
-          <input type="text" id="editNote" placeholder="特記事項があれば入力" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-amber-800 mb-1">相殺項目名（内容）</label>
+            <input type="text" id="editOffsetLabel" placeholder="相殺項目名があれば入力" class="w-full rounded-xl border border-amber-300 bg-amber-50/30 px-3 py-2 text-xs font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">特記事項</label>
+            <input type="text" id="editNote" placeholder="特記事項があれば入力" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+          </div>
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
@@ -848,6 +863,19 @@
             <div>
               <label class="block text-[10px] font-bold text-slate-500 mb-0.5">件名（対象年月分）</label>
               <input type="text" id="invEditPeriodLabel" oninput="syncInvoiceDraftMeta()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold" />
+            </div>
+
+            <!-- 請求書専用: 前月訂正金額（手入力欄） -->
+            <div id="invInvoiceDiffBox" class="bg-amber-50/70 p-2 rounded-lg border border-amber-200 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label class="text-[10px] font-bold text-amber-900">前月訂正金額</label>
+                <span class="text-[9px] text-amber-700">※差引はマイナス入力（例: -1100）</span>
+              </div>
+              <input type="number" id="invEditPrevCorrectionDiff" oninput="syncInvoiceDraftMeta()" value="0" placeholder="0" class="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-extrabold text-right text-amber-950" />
+              <div>
+                <label class="block text-[10px] font-bold text-amber-900 mb-0.5">前月の訂正内容</label>
+                <input type="text" id="invEditPrevCorrectionNote" oninput="syncInvoiceDraftMeta()" placeholder="例: ○月○日分 交通費計上漏れの訂正" class="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900" />
+              </div>
             </div>
 
             <!-- 支払明細書専用調整欄（支払明細書選択時に表示） -->
@@ -1096,6 +1124,8 @@
       periodLabel: '',
       dueDate: '',
       note: '',
+      prevCorrectionDiff: 0,
+      prevCorrectionNote: '',
       transferAdj: 0,
       otherAdj: 0,
       items: [],
@@ -1264,10 +1294,11 @@
       const lunch8 = toInt(raw.lunch8);
       const lunch10 = toInt(raw.lunch10);
       const otherExpense = toInt(raw.otherExpense);
+      const offsetAmount = toInt(raw.offsetAmount);
       const transportType = String(raw.transportType || '').trim();
 
       const expenseSum = gasoline + highway + lunch8 + lunch10 + otherExpense;
-      const defaultBillingEx = transportType === '実費' ? (reward + expenseSum) : reward;
+      const defaultBillingEx = (transportType === '実費' ? (reward + expenseSum) : reward) - offsetAmount;
       const defaultBillingInc = Math.round(defaultBillingEx * 1.1);
 
       // すでに税抜として入力・保存されている金額を二重に税抜換算（÷1.08 / ÷1.1）しないようそのまま保持
@@ -1292,6 +1323,7 @@
         lunch8,
         lunch10,
         otherExpense,
+        offsetAmount,
         billingExTax: raw.billingExTax !== undefined && raw.billingExTax !== '' && raw.billingExTax !== null ? toInt(raw.billingExTax) : defaultBillingEx,
         billingIncTax: raw.billingIncTax !== undefined && raw.billingIncTax !== '' && raw.billingIncTax !== null ? toInt(raw.billingIncTax) : defaultBillingInc,
         payRewardExTax: payRewardEx,
@@ -1317,6 +1349,7 @@
         talent: String(o.talent || '').trim(),
         staff: String(o.staff || '').trim(),
         transportType: String(o.transportType || '').trim(),
+        offsetLabel: String(o.offsetLabel || '').trim(),
         ...amounts,
         note: String(o.note || '').trim()
       };
@@ -1467,7 +1500,8 @@
         highway: document.getElementById(prefix + 'Highway')?.value,
         lunch8: document.getElementById(prefix + 'Lunch8')?.value,
         lunch10: document.getElementById(prefix + 'Lunch10')?.value,
-        otherExpense: document.getElementById(prefix + 'OtherExpense')?.value
+        otherExpense: document.getElementById(prefix + 'OtherExpense')?.value,
+        offsetAmount: document.getElementById(prefix + 'OffsetAmount')?.value
       };
       const calc = calculateOrderAmounts(raw);
       const setText = (id, text) => {
@@ -1562,6 +1596,8 @@
         lunch8: document.getElementById('newLunch8')?.value || 0,
         lunch10: document.getElementById('newLunch10')?.value || 0,
         otherExpense: document.getElementById('newOtherExpense')?.value || 0,
+        offsetAmount: document.getElementById('newOffsetAmount')?.value || 0,
+        offsetLabel: document.getElementById('newOffsetLabel')?.value || '',
         note: document.getElementById('newNote')?.value || ''
       });
 
@@ -1839,6 +1875,7 @@
                 <span>支払税抜: <strong class="text-rose-600">${formatCurrency(o.payTotalExTax)}</strong></span>
                 <span>粗利税抜: <strong class="text-emerald-700">${formatCurrency(profitEx)}</strong></span>
                 ${o.transportType ? `<span class="text-[11px] text-slate-500">交通費: ${escapeHtml(o.transportType)}</span>` : ''}
+                ${toInt(o.offsetAmount) !== 0 || o.offsetLabel ? `<span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold">相殺${o.offsetLabel ? '(' + escapeHtml(o.offsetLabel) + ')' : ''}: -${formatCurrency(o.offsetAmount)}</span>` : ''}
               </div>
               ${o.note ? `<div class="text-[11px] text-slate-500 bg-slate-50 px-2 py-0.5 rounded-lg">備考: ${escapeHtml(o.note)}</div>` : ''}
             </div>
@@ -1903,6 +1940,8 @@
       document.getElementById('editLunch8').value = toInt(o.lunch8);
       document.getElementById('editLunch10').value = toInt(o.lunch10);
       document.getElementById('editOtherExpense').value = toInt(o.otherExpense);
+      document.getElementById('editOffsetAmount').value = toInt(o.offsetAmount);
+      document.getElementById('editOffsetLabel').value = o.offsetLabel || '';
       document.getElementById('editBillingExTax').value = toInt(o.billingExTax);
       document.getElementById('editBillingIncTax').value = toInt(o.billingIncTax);
       document.getElementById('editPayRewardExTax').value = toInt(o.payRewardExTax);
@@ -1943,6 +1982,8 @@
         lunch8: toInt(document.getElementById('editLunch8')?.value),
         lunch10: toInt(document.getElementById('editLunch10')?.value),
         otherExpense: toInt(document.getElementById('editOtherExpense')?.value),
+        offsetAmount: toInt(document.getElementById('editOffsetAmount')?.value),
+        offsetLabel: document.getElementById('editOffsetLabel')?.value || '',
         billingExTax: toInt(document.getElementById('editBillingExTax')?.value),
         billingIncTax: toInt(document.getElementById('editBillingIncTax')?.value),
         payRewardExTax: toInt(document.getElementById('editPayRewardExTax')?.value),
@@ -1996,610 +2037,40 @@
       }
     }
 
-    // =========================================================================
-    // ビュー切替（案件一覧 / 分析ダッシュボード / カレンダー表示）
-    // =========================================================================
-    function switchMainView(viewName) {
-      const views = {
-        orders: 'viewOrders',
-        dashboard: 'viewDashboard',
-        calendar: 'viewCalendar'
-      };
-      const btns = {
-        orders: 'navBtnOrders',
-        dashboard: 'navBtnDashboard',
-        calendar: 'navBtnCalendar'
-      };
-
-      Object.keys(views).forEach(k => {
-        const sec = document.getElementById(views[k]);
-        const btn = document.getElementById(btns[k]);
-        const active = k === viewName;
-        if (sec) sec.classList.toggle('hidden', !active);
-        if (btn) {
-          btn.className = active
-            ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition'
-            : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
-        }
-      });
-
-      if (viewName === 'dashboard') renderDashboard();
-      if (viewName === 'calendar') renderCalendar();
-    }
-
-    function renderDashboard() {
-      const list = getFilteredOrders();
-      let billEx = 0, billInc = 0, payEx = 0, payInc = 0;
-      const monthlyMap = {};
-      const clientMap = {};
-      const staffMap = {};
-
-      list.forEach(o => {
-        const bEx = toInt(o.billingExTax);
-        const bInc = toInt(o.billingIncTax);
-        const pEx = toInt(o.payTotalExTax);
-        const pInc = toInt(o.payTotalIncTax);
-        billEx += bEx; billInc += bInc; payEx += pEx; payInc += pInc;
-
-        const ym = o.date ? o.date.slice(0, 7) : '未定';
-        if (!monthlyMap[ym]) monthlyMap[ym] = { count: 0, billEx: 0, payEx: 0 };
-        monthlyMap[ym].count++;
-        monthlyMap[ym].billEx += bEx;
-        monthlyMap[ym].payEx += pEx;
-
-        const cl = o.client || '未設定';
-        if (!clientMap[cl]) clientMap[cl] = { count: 0, billEx: 0, payEx: 0 };
-        clientMap[cl].count++;
-        clientMap[cl].billEx += bEx;
-        clientMap[cl].payEx += pEx;
-
-        const st = o.staff || '未定';
-        if (!staffMap[st]) staffMap[st] = { count: 0, billEx: 0, payEx: 0 };
-        staffMap[st].count++;
-        staffMap[st].billEx += bEx;
-        staffMap[st].payEx += pEx;
-      });
-
-      const profitEx = billEx - payEx;
-      const profitRate = billEx > 0 ? ((profitEx / billEx) * 100).toFixed(1) : '0.0';
-
-      document.getElementById('dashTotalCount').textContent = `${list.length}件`;
-      document.getElementById('dashBillingTotal').textContent = `${formatCurrency(billEx)} / ${formatCurrency(billInc)}`;
-      document.getElementById('dashPayoutTotal').textContent = `${formatCurrency(payEx)} / ${formatCurrency(payInc)}`;
-      document.getElementById('dashProfitTotal').textContent = `${formatCurrency(profitEx)} (${profitRate}%)`;
-
-      const buildAggTable = (keys, mapObj, labelHeader) => `
-        <table class="w-full text-xs border-collapse">
-          <thead>
-            <tr class="bg-slate-100 border-b border-slate-200 text-slate-600">
-              <th class="py-1.5 px-2 text-left">${labelHeader}</th>
-              <th class="py-1.5 px-2 text-right">件数</th>
-              <th class="py-1.5 px-2 text-right">請求税抜</th>
-              <th class="py-1.5 px-2 text-right">支払税抜</th>
-              <th class="py-1.5 px-2 text-right">粗利税抜</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${keys.map(k => {
-              const row = mapObj[k];
-              return `
-                <tr class="border-b border-slate-100">
-                  <td class="py-1.5 px-2 font-bold">${escapeHtml(k)}</td>
-                  <td class="py-1.5 px-2 text-right">${row.count}件</td>
-                  <td class="py-1.5 px-2 text-right text-indigo-700 font-bold">${formatCurrency(row.billEx)}</td>
-                  <td class="py-1.5 px-2 text-right text-rose-600">${formatCurrency(row.payEx)}</td>
-                  <td class="py-1.5 px-2 text-right text-emerald-700 font-bold">${formatCurrency(row.billEx - row.payEx)}</td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
-      `;
-
-      const monthKeys = Object.keys(monthlyMap).sort((a, b) => a.localeCompare(b));
-      const clientKeys = Object.keys(clientMap).sort((a, b) => clientMap[b].billEx - clientMap[a].billEx);
-      const staffKeys = Object.keys(staffMap).sort((a, b) => staffMap[b].count - staffMap[a].count);
-
-      document.getElementById('dashMonthlyTable').innerHTML = buildAggTable(monthKeys, monthlyMap, '対象年月');
-      document.getElementById('dashClientTable').innerHTML = buildAggTable(clientKeys, clientMap, '依頼元');
-      document.getElementById('dashStaffTable').innerHTML = buildAggTable(staffKeys, staffMap, '担当者');
-    }
-
-    function shiftCalendarMonth(delta) {
-      calendarMonth += delta;
-      if (calendarMonth < 1) { calendarMonth = 12; calendarYear--; }
-      if (calendarMonth > 12) { calendarMonth = 1; calendarYear++; }
-      renderCalendar();
-    }
-
-    function printCalendarView() {
-      const titleText = document.getElementById('calendarMonthTitle')?.textContent || `${calendarYear}年${calendarMonth}月`;
-      const printableHtml = document.getElementById('calendarPrintableArea')?.innerHTML || '';
-      const printWin = window.open('', '_blank', 'width=1200,height=850');
-      if (printWin) {
-        printWin.document.open();
-        printWin.document.write(`
-          <!DOCTYPE html>
-          <html lang="ja">
-          <head>
-            <meta charset="UTF-8" />
-            <title>稼働カレンダー（${escapeHtml(titleText)}）</title>
-            <script src="https://cdn.tailwindcss.com"><\/script>
-            <style>
-              @page { size: A4 landscape; margin: 8mm; }
-              body { font-family: 'Noto Sans JP', 'Inter', sans-serif; color: #0f172a; padding: 4mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-              button { border-width: 1px !important; }
-            </style>
-          </head>
-          <body>
-            <div class="flex items-center justify-between border-b-2 border-slate-800 pb-2 mb-3">
-              <h1 class="text-lg font-extrabold tracking-wide">稼働スケジュールカレンダー：${escapeHtml(titleText)}</h1>
-              <div class="flex items-center gap-3 text-[11px] font-bold">
-                <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-900 border border-sky-300">取材</span>
-                <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300">アテンド</span>
-                <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-900 border border-purple-300">ディレクター</span>
-                <span class="px-2 py-0.5 rounded bg-orange-100 text-orange-900 border border-orange-300">販売会</span>
-                <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-900 border border-rose-300">その他</span>
-                <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">仮案件</span>
-              </div>
-            </div>
-            <div class="space-y-1.5">
-              ${printableHtml}
-            </div>
-            <script>
-              setTimeout(() => { window.print(); }, 650);
-            <\/script>
-          </body>
-          </html>
-        `);
-        printWin.document.close();
-      } else {
-        window.print();
-      }
-    }
-
-    function renderCalendar() {
-      const title = document.getElementById('calendarMonthTitle');
-      const grid = document.getElementById('calendarGrid');
-      if (!grid) return;
-
-      const ymPrefix = `${calendarYear}-${String(calendarMonth).padStart(2, '0')}`;
-      if (title) title.textContent = `${calendarYear}年${calendarMonth}月`;
-
-      const firstDay = new Date(calendarYear, calendarMonth - 1, 1).getDay();
-      const daysInMonth = new Date(calendarYear, calendarMonth, 0).getDate();
-
-      const getCalendarChipClass = (o) => {
-        if (o.status === '仮案件') {
-          return 'bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200';
-        }
-        switch (o.type) {
-          case '取材':
-            return 'bg-sky-100 text-sky-900 border border-sky-200 hover:bg-sky-200';
-          case 'アテンド':
-            return 'bg-emerald-100 text-emerald-900 border border-emerald-200 hover:bg-emerald-200';
-          case 'ディレクター':
-            return 'bg-purple-100 text-purple-900 border border-purple-200 hover:bg-purple-200';
-          case '販売会':
-            return 'bg-orange-100 text-orange-900 border border-orange-200 hover:bg-orange-200';
-          case 'その他':
-            return 'bg-rose-100 text-rose-900 border border-rose-200 hover:bg-rose-200';
-          default:
-            return 'bg-indigo-100 text-indigo-900 border border-indigo-200 hover:bg-indigo-200';
-        }
-      };
-
-      const getStaffSurname = (staffName) => {
-        const s = String(staffName || '').trim();
-        if (!s || s === '未定') return '未定';
-        return s.split(/[\s　]+/)[0];
-      };
-
-      let cellsHtml = '';
-      for (let i = 0; i < firstDay; i++) {
-        cellsHtml += `<div class="min-h-[96px] rounded-xl bg-slate-50/70 border border-slate-100 p-1.5"></div>`;
-      }
-
-      for (let d = 1; d <= daysInMonth; d++) {
-        const dateStr = `${ymPrefix}-${String(d).padStart(2, '0')}`;
-        const dayOrders = sortOrdersList(orders.filter(o => o.date === dateStr));
-        cellsHtml += `
-          <div class="min-h-[96px] h-full rounded-xl bg-white border border-slate-200 p-1.5 flex flex-col gap-1">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold text-slate-700">${d}</span>
-              ${dayOrders.length > 0 ? `<span class="text-[10px] font-bold text-slate-400">${dayOrders.length}件</span>` : ''}
-            </div>
-            <div class="space-y-1 flex-1">
-              ${dayOrders.map(o => {
-                const baseLabel = o.store || o.company || o.talent || '案件';
-                const surname = getStaffSurname(o.staff);
-                const fullLabel = `${baseLabel}（${surname}）`;
-                return `
-                  <button type="button" onclick="openEditModal('${escapeHtml(o.id)}')" title="${escapeHtml((o.type ? '[' + o.type + '] ' : '') + fullLabel)}" class="w-full text-left px-1.5 py-1 rounded-lg text-[10px] font-bold leading-snug break-words whitespace-normal transition ${getCalendarChipClass(o)}">
-                    ${escapeHtml(fullLabel)}
-                  </button>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        `;
-      }
-      grid.innerHTML = cellsHtml;
-    }
-
-    // =========================================================================
-    // マスター管理モーダル（企業・店舗 / 担当者 / 演者・取材名 / 依頼元・委託元）
-    // =========================================================================
-    function openMasterModal(tab) {
-      currentMasterTab = tab || 'company';
-      editingMasterIndex = -1;
-      const tabs = {
-        company: 'mTabCompany',
-        staff: 'mTabStaff',
-        talent: 'mTabTalent',
-        client: 'mTabClient'
-      };
-      const titles = {
-        company: '企業・店舗 マスター管理',
-        staff: '担当者 マスター管理',
-        talent: '演者・取材名 マスター管理',
-        client: '依頼元・委託元 マスター管理'
-      };
-      document.getElementById('masterModalTitle').textContent = titles[currentMasterTab] || 'マスター管理';
-
-      Object.keys(tabs).forEach(k => {
-        const btn = document.getElementById(tabs[k]);
-        if (!btn) return;
-        btn.className = k === currentMasterTab
-          ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white'
-          : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700';
-      });
-
-      renderMasterAddArea();
-      renderMasterList();
-      document.getElementById('masterModal').classList.add('is-open');
-    }
-
-    function closeMasterModal() {
-      editingMasterIndex = -1;
-      document.getElementById('masterModal').classList.remove('is-open');
-    }
-
-    function renderMasterAddArea() {
-      const area = document.getElementById('masterAddArea');
-      if (!area) return;
-      if (currentMasterTab === 'company') {
-        area.innerHTML = `
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <input type="text" id="mAddCompany" placeholder="企業名（例: ワンダーランド）" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
-            <input type="text" id="mAddStore" placeholder="店舗名（例: ワンダーランド博多店）" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
-            <button type="button" onclick="addMasterItem()" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold py-2 px-4">＋ 追加する</button>
-          </div>
-        `;
-      } else if (currentMasterTab === 'client') {
-        area.innerHTML = `
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <select id="mAddPartyKind" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold">
-              <option value="client">依頼元に追加</option>
-              <option value="consignor">委託元に追加</option>
-            </select>
-            <input type="text" id="mAddSingleValue" placeholder="名称を入力" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
-            <button type="button" onclick="addMasterItem()" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold py-2 px-4">＋ 追加する</button>
-          </div>
-        `;
-      } else {
-        const ph = currentMasterTab === 'staff' ? '担当者名を入力' : '演者名または取材名を入力';
-        area.innerHTML = `
-          <div class="flex gap-2">
-            <input type="text" id="mAddSingleValue" placeholder="${ph}" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
-            <button type="button" onclick="addMasterItem()" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold py-2 px-5 shrink-0">＋ 追加する</button>
-          </div>
-        `;
-      }
-    }
-
-    function addMasterItem() {
-      if (currentMasterTab === 'company') {
-        const company = document.getElementById('mAddCompany')?.value.trim() || '';
-        const store = document.getElementById('mAddStore')?.value.trim() || '';
-        if (!company && !store) return;
-        masters.companyStores.push({ company, store });
-      } else if (currentMasterTab === 'client') {
-        const kind = document.getElementById('mAddPartyKind')?.value || 'client';
-        const val = document.getElementById('mAddSingleValue')?.value.trim() || '';
-        if (!val) return;
-        if (kind === 'consignor') {
-          const norm = normalizePartyName(val, 'consignor');
-          if (!masters.consignors.includes(norm)) masters.consignors.push(norm);
-        } else {
-          const norm = normalizePartyName(val, 'client');
-          if (!masters.clients.includes(norm)) masters.clients.push(norm);
-        }
-      } else {
-        const val = document.getElementById('mAddSingleValue')?.value.trim() || '';
-        if (!val) return;
-        const targetArr = currentMasterTab === 'staff' ? masters.staffs : masters.talents;
-        if (!targetArr.includes(val)) targetArr.push(val);
-      }
-
-      saveStateToStorage();
-      populateAllFormDropdowns();
-      renderMasterAddArea();
-      renderMasterList();
-      showToast('マスターに追加しました', 'success');
-    }
-
-    function renderMasterList() {
-      const container = document.getElementById('masterListContainer');
-      if (!container) return;
-
-      if (currentMasterTab === 'company') {
-        container.innerHTML = masters.companyStores.map((item, idx) => {
-          if (editingMasterIndex === idx) {
-            return `
-              <div class="p-2.5 rounded-xl border border-indigo-300 bg-indigo-50/40 flex flex-wrap items-center gap-2">
-                <input type="text" id="mEditComp_${idx}" value="${escapeHtml(item.company)}" class="flex-1 min-w-[140px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
-                <input type="text" id="mEditStore_${idx}" value="${escapeHtml(item.store)}" class="flex-1 min-w-[160px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
-                <button type="button" onclick="saveMasterEdit(${idx})" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">保存</button>
-                <button type="button" onclick="editingMasterIndex=-1; renderMasterList()" class="px-2.5 py-1.5 rounded-lg bg-slate-200 text-xs font-bold">取消</button>
-              </div>
-            `;
-          }
-          return `
-            <div class="p-2.5 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-2 text-xs">
-              <div>
-                <span class="text-slate-500 font-bold mr-2">${escapeHtml(item.company || '（企業未設定）')}</span>
-                <span class="font-extrabold text-slate-900">${escapeHtml(item.store || '（店舗未設定）')}</span>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="editingMasterIndex=${idx}; renderMasterList()" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold">編集</button>
-                <button type="button" onclick="deleteMasterItem(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold">削除</button>
-              </div>
-            </div>
-          `;
-        }).join('');
-        return;
-      }
-
-      if (currentMasterTab === 'client') {
-        container.innerHTML = `
-          <div class="space-y-3">
-            <div>
-              <div class="text-xs font-extrabold text-slate-700 mb-1.5">依頼元一覧</div>
-              <div class="space-y-1.5">
-                ${masters.clients.map((c, idx) => `
-                  <div class="p-2 rounded-xl border border-slate-200 bg-white flex items-center justify-between text-xs">
-                    <span class="font-bold">${escapeHtml(c)}</span>
-                    <button type="button" onclick="masters.clients.splice(${idx}, 1); saveStateToStorage(); populateAllFormDropdowns(); renderMasterList();" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold">削除</button>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-            <div>
-              <div class="text-xs font-extrabold text-slate-700 mb-1.5">委託元一覧</div>
-              <div class="space-y-1.5">
-                ${masters.consignors.map((c, idx) => `
-                  <div class="p-2 rounded-xl border border-slate-200 bg-white flex items-center justify-between text-xs">
-                    <span class="font-bold">${escapeHtml(c)}</span>
-                    <button type="button" onclick="masters.consignors.splice(${idx}, 1); saveStateToStorage(); populateAllFormDropdowns(); renderMasterList();" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold">削除</button>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          </div>
-        `;
-        return;
-      }
-
-      const list = currentMasterTab === 'staff' ? masters.staffs : masters.talents;
-      container.innerHTML = list.map((val, idx) => {
-        if (editingMasterIndex === idx) {
-          return `
-            <div class="p-2.5 rounded-xl border border-indigo-300 bg-indigo-50/40 flex items-center gap-2">
-              <input type="text" id="mEditSingle_${idx}" value="${escapeHtml(val)}" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
-              <button type="button" onclick="saveMasterEdit(${idx})" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">保存</button>
-              <button type="button" onclick="editingMasterIndex=-1; renderMasterList()" class="px-2.5 py-1.5 rounded-lg bg-slate-200 text-xs font-bold">取消</button>
-            </div>
-          `;
-        }
-        return `
-          <div class="p-2.5 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-2 text-xs">
-            <span class="font-bold text-slate-900">${escapeHtml(val)}</span>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="editingMasterIndex=${idx}; renderMasterList()" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold">編集</button>
-              <button type="button" onclick="deleteMasterItem(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold">削除</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function saveMasterEdit(idx) {
-      if (currentMasterTab === 'company') {
-        const old = masters.companyStores[idx];
-        const newComp = document.getElementById(`mEditComp_${idx}`)?.value.trim() || '';
-        const newStore = document.getElementById(`mEditStore_${idx}`)?.value.trim() || '';
-        masters.companyStores[idx] = { company: newComp, store: newStore };
-        orders.forEach(o => {
-          if (old.company && o.company === old.company) o.company = newComp;
-          if (old.store && o.store === old.store) o.store = newStore;
-        });
-      } else {
-        const list = currentMasterTab === 'staff' ? masters.staffs : masters.talents;
-        const oldVal = list[idx];
-        const newVal = document.getElementById(`mEditSingle_${idx}`)?.value.trim() || '';
-        if (newVal) {
-          list[idx] = newVal;
-          orders.forEach(o => {
-            if (currentMasterTab === 'staff' && o.staff === oldVal) o.staff = newVal;
-            if (currentMasterTab === 'talent' && o.talent === oldVal) o.talent = newVal;
-          });
-        }
-      }
-      editingMasterIndex = -1;
-      saveStateToStorage();
-      populateAllFormDropdowns();
-      populateFilterDropdowns();
-      renderOrders();
-      renderMasterList();
-      showToast('マスターと関連案件を更新しました', 'success');
-    }
-
-    function deleteMasterItem(idx) {
-      if (currentMasterTab === 'company') {
-        masters.companyStores.splice(idx, 1);
-      } else if (currentMasterTab === 'staff') {
-        masters.staffs.splice(idx, 1);
-      } else if (currentMasterTab === 'talent') {
-        masters.talents.splice(idx, 1);
-      }
-      saveStateToStorage();
-      populateAllFormDropdowns();
-      renderMasterList();
-    }
-
-    // =========================================================================
-    // Excel貼付一括取り込み ＆ CSVエクスポート
-    // =========================================================================
-    function openExcelPasteModal() {
-      document.getElementById('excelPasteTextarea').value = '';
-      document.getElementById('excelPasteModal').classList.add('is-open');
-    }
-
-    function closeExcelPasteModal() {
-      document.getElementById('excelPasteModal').classList.remove('is-open');
-    }
-
-    function processExcelPasteImport() {
-      const raw = document.getElementById('excelPasteTextarea')?.value || '';
-      const replaceSameMonth = !!document.getElementById('excelReplaceSameMonth')?.checked;
-      const lines = raw.split(/\r?\n/).filter(l => l.trim());
-      if (lines.length === 0) {
-        showToast('貼り付けデータが空です', 'error');
-        return;
-      }
-
-      const imported = [];
-      const targetMonths = new Set();
-
-      lines.forEach(line => {
-        const cols = line.split('\t').map(c => c.trim());
-        if (cols.length < 5) return;
-        if (cols[0] === '管理ID' || cols[0] === '委託元') return;
-
-        let rec;
-        if (cols[0].startsWith('ORD-')) {
-          rec = normalizeOrderRecord({
-            id: cols[0],
-            status: cols[1] || '確定',
-            consignor: cols[2],
-            client: cols[3],
-            date: cols[4],
-            type: cols[5],
-            company: cols[6],
-            store: cols[7],
-            talent: cols[8],
-            staff: cols[9],
-            reward: cols[10],
-            transportType: cols[11],
-            gasoline: cols[12],
-            highway: cols[13],
-            lunch8: cols[14],
-            lunch10: cols[15],
-            otherExpense: cols[16],
-            billingExTax: cols[17],
-            billingIncTax: cols[18],
-            payRewardExTax: cols[19],
-            payExpenseExTax: cols[20],
-            payTotalExTax: cols[21],
-            payTotalIncTax: cols[22],
-            note: cols[23]
-          });
-        } else {
-          // 元Excelフォーマット（委託元 / 依頼元 / 実施日 / 種別 / 店舗名 / 演者・取材名 / 担当者 / 報酬 / 交通費 / 各経費 / 請求 / 支払）
-          rec = normalizeOrderRecord({
-            id: generateOrderId(),
-            status: '確定',
-            consignor: cols[0],
-            client: cols[1],
-            date: cols[2],
-            type: cols[3],
-            company: '',
-            store: cols[4],
-            talent: cols[5],
-            staff: cols[6],
-            reward: cols[7],
-            transportType: cols[8],
-            gasoline: cols[9],
-            highway: cols[10],
-            lunch8: cols[11],
-            lunch10: cols[12],
-            otherExpense: cols[13],
-            billingExTax: cols[14],
-            billingIncTax: cols[15],
-            payRewardExTax: cols[16],
-            payExpenseExTax: cols[17],
-            payTotalExTax: cols[18],
-            payTotalIncTax: cols[19],
-            note: cols[20] || ''
-          });
-        }
-
-        if (rec.date && rec.date.length >= 7) {
-          targetMonths.add(rec.date.slice(0, 7));
-        }
-        imported.push(rec);
-      });
-
-      if (imported.length === 0) {
-        showToast('取り込み可能な行が見つかりませんでした', 'error');
-        return;
-      }
-
-      if (replaceSameMonth && targetMonths.size > 0) {
-        orders = orders.filter(o => !o.date || !targetMonths.has(o.date.slice(0, 7)));
-      }
-
-      imported.forEach(item => {
-        orders.push(item);
-        autoRegisterMastersFromOrder(item);
-      });
-
-      saveStateToStorage();
-      updatePeriodSelectors();
-      populateFilterDropdowns();
-      renderOrders();
-      closeExcelPasteModal();
-      showToast(`${imported.length}件の案件を取り込みました`, 'success');
-
-      if (autoSyncEnabled && isValidGasWebAppUrl(gasUrl)) {
-        syncAllToGoogleSheets(false);
-      }
-    }
-
     function exportFilteredCsv() {
       const list = getFilteredOrders();
+      if (list.length === 0) {
+        showToast('出力対象の案件データがありません', 'error');
+        return;
+      }
       const headers = [
         '管理ID', 'ステータス', '委託元', '依頼元', '実施日', '種別',
         '企業名', '店舗名', '演者名または取材名', '担当者',
-        '報酬(税抜)', '交通費', 'ガソリン代(税抜)', '高速代(税抜)', '昼食代8%(税抜)', '昼食代10%(税抜)', 'その他経費(税抜)',
+        '報酬(税抜)', '交通費', 'ガソリン代(税抜)', '高速代(税抜)', '昼食代10%(税抜)', '昼食代8%(税抜)', 'その他経費(税抜)',
+        '相殺項目名', '相殺項目(税抜)',
         '請求金額(税抜)', '請求金額(税込)', '支払報酬(税抜)', '支払経費(税抜)', '支払総額(税抜)', '支払総額(税込)', '特記事項'
       ];
-      const rows = list.map(o => [
-        o.id, o.status, o.consignor, o.client, o.date, o.type,
-        o.company, o.store, o.talent, o.staff,
-        o.reward, o.transportType, o.gasoline, o.highway, o.lunch8, o.lunch10, o.otherExpense,
-        o.billingExTax, o.billingIncTax, o.payRewardExTax, o.payExpenseExTax, o.payTotalExTax, o.payTotalIncTax, o.note
-      ]);
-      const csvContent = '\uFEFF' + [headers, ...rows]
-        .map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
-        .join('\r\n');
+      const csvRows = [headers.join(',')];
+      list.forEach(o => {
+        const vals = [
+          o.id, o.status, o.consignor, o.client, o.date, o.type,
+          o.company, o.store, o.talent, o.staff,
+          toInt(o.reward), o.transportType, toInt(o.gasoline), toInt(o.highway),
+          toInt(o.lunch10), toInt(o.lunch8), toInt(o.otherExpense),
+          o.offsetLabel || '', toInt(o.offsetAmount),
+          toInt(o.billingExTax), toInt(o.billingIncTax),
+          toInt(o.payRewardExTax), toInt(o.payExpenseExTax),
+          toInt(o.payTotalExTax), toInt(o.payTotalIncTax), o.note
+        ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`);
+        csvRows.push(vals.join(','));
+      });
 
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+      const blob = new Blob([bom, csvRows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `受注管理_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `受注データ_${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -2608,22 +2079,16 @@
     }
 
     // =========================================================================
-    // 請求書・支払明細書 作成・プレビュー・編集サイドバー・PDF保存・印刷
+    // 請求書・支払明細書 作成・編集・プレビュー・PDF保存
     // =========================================================================
+    const ISSUER_PROFILE_KEY = 'order_mgr_issuer_profile_v1';
+
     function loadInvoiceIssuerProfile() {
       try {
-        const saved = localStorage.getItem('order_mgr_invoice_issuer_v2');
+        const saved = localStorage.getItem(ISSUER_PROFILE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          invoiceIssuerProfile = {
-            name: parsed.name || '株式会社ドリームステージ',
-            zip: parsed.zip || '〒891-0102',
-            address: parsed.address || '鹿児島県鹿児島市星ヶ峯6丁目45番2号',
-            tel: parsed.tel || '099-264-4354',
-            staff: parsed.staff || '山本',
-            regNo: parsed.regNo || 'T9340001011292',
-            bankInfo: parsed.bankInfo || '鹿児島銀行　谷山支店（普）1103504\nカ）ドリームステージ'
-          };
+          invoiceIssuerProfile = { ...invoiceIssuerProfile, ...parsed };
         }
       } catch (e) {}
     }
@@ -2637,39 +2102,9 @@
       invoiceIssuerProfile.regNo = document.getElementById('invEditIssuerRegNo')?.value ?? invoiceIssuerProfile.regNo;
       invoiceIssuerProfile.bankInfo = document.getElementById('invEditBankInfo')?.value ?? invoiceIssuerProfile.bankInfo;
       try {
-        localStorage.setItem('order_mgr_invoice_issuer_v2', JSON.stringify(invoiceIssuerProfile));
+        localStorage.setItem(ISSUER_PROFILE_KEY, JSON.stringify(invoiceIssuerProfile));
       } catch (e) {}
       renderInvoicePreview();
-    }
-
-    function toggleInvoiceSidebar(forceState) {
-      invoiceSidebarOpen = typeof forceState === 'boolean' ? forceState : !invoiceSidebarOpen;
-      const aside = document.getElementById('invoiceEditSidebar');
-      const btn = document.getElementById('invSidebarToggleBtn');
-      if (aside) aside.classList.toggle('hidden', !invoiceSidebarOpen);
-      if (btn) btn.textContent = invoiceSidebarOpen ? '編集サイドバー: 表示中' : '編集サイドバーを開く';
-    }
-
-    function getDefaultInvoiceDates(targetMonth) {
-      if (targetMonth && targetMonth !== 'ALL' && /^\d{4}-\d{2}$/.test(targetMonth)) {
-        const [y, m] = targetMonth.split('-').map(Number);
-        const lastDay = new Date(y, m, 0).getDate();
-        const issueDate = `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
-        const nextY = m === 12 ? y + 1 : y;
-        const nextM = m === 12 ? 1 : m + 1;
-        const dueDate = `${nextY}-${String(nextM).padStart(2, '0')}-15`;
-        return { issueDate, dueDate };
-      }
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = now.getMonth() + 1;
-      const lastDay = new Date(y, m, 0).getDate();
-      const nextY = m === 12 ? y + 1 : y;
-      const nextM = m === 12 ? 1 : m + 1;
-      return {
-        issueDate: `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`,
-        dueDate: `${nextY}-${String(nextM).padStart(2, '0')}-15`
-      };
     }
 
     function formatDisplaySlashDate(isoStr) {
@@ -2679,36 +2114,66 @@
       return `${parts[0]}/${Number(parts[1])}/${Number(parts[2])}`;
     }
 
-    function openInvoiceModal(mode) {
+    function formatFormalAddressee(name) {
+      if (!name) return '';
+      return name.replace(/^\(株\)/, '株式会社').replace(/\(株\)$/, '株式会社');
+    }
+
+    function computeDefaultDocDates(monthStr) {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      if (monthStr && /^\d{4}-\d{2}$/.test(monthStr)) {
+        const [yStr, mStr] = monthStr.split('-');
+        const y = Number(yStr);
+        const m = Number(mStr);
+        const issueLastDay = new Date(y, m, 0).getDate();
+        const issueDate = `${y}-${String(m).padStart(2, '0')}-${String(issueLastDay).padStart(2, '0')}`;
+        let dueY = y;
+        let dueM = m + 1;
+        if (dueM > 12) { dueM -= 12; dueY += 1; }
+        const dueLastDay = new Date(dueY, dueM, 0).getDate();
+        const dueDate = `${dueY}-${String(dueM).padStart(2, '0')}-${String(dueLastDay).padStart(2, '0')}`;
+        return { issueDate, dueDate };
+      }
+      return { issueDate: todayIso, dueDate: todayIso };
+    }
+
+    function openInvoiceModal(initialMode = 'invoice') {
       currentSingleInvoiceOrderId = null;
       loadInvoiceIssuerProfile();
       updatePeriodSelectors();
-      toggleInvoiceSidebar(true);
-      setInvoiceDocMode(mode || 'invoice', false);
-      updateInvoiceTargetOptions();
-      reloadInvoiceDraftFromFilters(false);
+
+      const invMonthSel = document.getElementById('invTargetMonth');
+      if (invMonthSel) {
+        if (selectedHeaderPeriod && selectedHeaderPeriod !== 'ALL') {
+          invMonthSel.value = selectedHeaderPeriod;
+        } else if (invMonthSel.options.length > 1) {
+          invMonthSel.value = invMonthSel.options[invMonthSel.options.length - 1].value;
+        }
+      }
+
       document.getElementById('invoiceModal').classList.add('is-open');
+      setInvoiceDocMode(initialMode);
     }
 
     function openSingleOrderInvoice(orderId) {
-      const order = orders.find(o => o.id === orderId);
-      if (!order) return;
+      const o = orders.find(item => item.id === orderId);
+      if (!o) return;
+      currentSingleInvoiceOrderId = orderId;
       loadInvoiceIssuerProfile();
       updatePeriodSelectors();
-      currentSingleInvoiceOrderId = orderId;
-      toggleInvoiceSidebar(true);
-      setInvoiceDocMode('invoice', false);
-      if (order.date) {
-        const ym = order.date.slice(0, 7);
-        const mSel = document.getElementById('invTargetMonth');
-        if (mSel) mSel.value = ym;
+
+      const invMonthSel = document.getElementById('invTargetMonth');
+      if (invMonthSel && o.date && o.date.length >= 7) {
+        invMonthSel.value = o.date.slice(0, 7);
       }
       document.getElementById('invTargetCategory').value = 'client';
       updateInvoiceTargetOptions();
-      const nameSel = document.getElementById('invTargetName');
-      if (nameSel && order.client) nameSel.value = normalizePartyName(order.client, 'client');
-      reloadInvoiceDraftFromFilters(false);
+      if (o.client) {
+        document.getElementById('invTargetName').value = o.client;
+      }
+
       document.getElementById('invoiceModal').classList.add('is-open');
+      setInvoiceDocMode('invoice');
     }
 
     function closeInvoiceModal() {
@@ -2716,33 +2181,46 @@
       document.getElementById('invoiceModal').classList.remove('is-open');
     }
 
-    function setInvoiceDocMode(mode, shouldReload = true) {
+    function setInvoiceDocMode(mode) {
       invoiceDocMode = mode;
-      const titles = {
-        invoice: '請求書 作成・プレビュー',
-        set: '請求書＋明細セット 作成・プレビュー',
-        statement: '支払明細書 作成・プレビュー'
+      const btns = {
+        invoice: 'invModeInvoiceOnly',
+        set: 'invModeSet',
+        statement: 'invModeStatement'
       };
-      document.getElementById('invoiceModalTitle').textContent = titles[mode] || '請求書 作成・プレビュー';
-
-      const setBtnStyle = (id, active) => {
-        const btn = document.getElementById(id);
-        if (!btn) return;
-        btn.className = active
+      Object.keys(btns).forEach(k => {
+        const b = document.getElementById(btns[k]);
+        if (!b) return;
+        b.className = k === mode
           ? 'px-2.5 py-1 rounded-lg bg-white text-indigo-700 shadow-sm'
           : 'px-2.5 py-1 rounded-lg text-slate-700';
-      };
-      setBtnStyle('invModeInvoiceOnly', mode === 'invoice');
-      setBtnStyle('invModeSet', mode === 'set');
-      setBtnStyle('invModeStatement', mode === 'statement');
+      });
 
-      if (mode === 'statement' && !currentSingleInvoiceOrderId) {
-        document.getElementById('invTargetCategory').value = 'staff';
-        updateInvoiceTargetOptions();
+      const titleEl = document.getElementById('invoiceModalTitle');
+      if (titleEl) {
+        titleEl.textContent = mode === 'statement'
+          ? '支払明細書 作成・プレビュー'
+          : '御請求書 作成・プレビュー';
       }
-      if (shouldReload) {
-        reloadInvoiceDraftFromFilters(false);
+
+      const catSel = document.getElementById('invTargetCategory');
+      if (catSel) {
+        if (mode === 'statement') {
+          catSel.value = 'staff';
+        } else if (catSel.value === 'staff') {
+          catSel.value = 'client';
+        }
       }
+      updateInvoiceTargetOptions();
+      reloadInvoiceDraftFromFilters();
+    }
+
+    function toggleInvoiceSidebar() {
+      invoiceSidebarOpen = !invoiceSidebarOpen;
+      const sidebar = document.getElementById('invoiceEditSidebar');
+      const btn = document.getElementById('invSidebarToggleBtn');
+      if (sidebar) sidebar.classList.toggle('hidden', !invoiceSidebarOpen);
+      if (btn) btn.textContent = invoiceSidebarOpen ? '編集サイドバー: 表示中' : '編集サイドバー: 非表示';
     }
 
     function updateInvoiceTargetOptions() {
@@ -2750,226 +2228,271 @@
       const nameSel = document.getElementById('invTargetName');
       if (!nameSel) return;
 
-      const vals = new Set();
-      orders.forEach(o => {
-        if (cat === 'client' && o.client) vals.add(normalizePartyName(o.client, 'client'));
-        if (cat === 'consignor' && o.consignor) vals.add(normalizePartyName(o.consignor, 'consignor'));
-        if (cat === 'company' && o.company) vals.add(o.company);
-        if (cat === 'staff' && o.staff) vals.add(o.staff);
-      });
+      const prev = nameSel.value;
+      const values = Array.from(new Set(orders.map(o => o[cat]).filter(Boolean)))
+        .sort((a, b) => a.localeCompare(b, 'ja'));
 
-      const sorted = Array.from(vals).sort((a, b) => a.localeCompare(b, 'ja'));
-      nameSel.innerHTML = '<option value="">すべて</option>' +
-        sorted.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
-    }
-
-    function formatFormalAddressee(name) {
-      if (!name) return '';
-      return name.replace(/^\(株\)/, '株式会社').replace(/（株）/g, '株式会社');
+      nameSel.innerHTML = `<option value="">すべて（一括）</option>` +
+        values.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+      if (prev && values.includes(prev)) {
+        nameSel.value = prev;
+      }
     }
 
     function reloadInvoiceDraftFromFilters(notify = false) {
       const targetMonth = document.getElementById('invTargetMonth')?.value || 'ALL';
       const cat = document.getElementById('invTargetCategory')?.value || 'client';
       const targetName = document.getElementById('invTargetName')?.value || '';
-
-      const dates = getDefaultInvoiceDates(targetMonth);
-      const issueInput = document.getElementById('invIssueDate');
-      if (issueInput) issueInput.value = dates.issueDate;
-
-      let targetOrders = currentSingleInvoiceOrderId
-        ? orders.filter(o => o.id === currentSingleInvoiceOrderId)
-        : orders.filter(o => {
-            if (targetMonth !== 'ALL' && (!o.date || !o.date.startsWith(targetMonth))) return false;
-            if (targetName) {
-              if (cat === 'client' && normalizePartyName(o.client, 'client') !== targetName) return false;
-              if (cat === 'consignor' && normalizePartyName(o.consignor, 'consignor') !== targetName) return false;
-              if (cat === 'company' && o.company !== targetName) return false;
-              if (cat === 'staff' && (o.staff || '未定') !== targetName) return false;
-            }
-            return true;
-          });
-
-      targetOrders = sortOrdersList(targetOrders);
       const isStatement = invoiceDocMode === 'statement';
 
-      // 請求書用の摘要別サマリー行を自動生成
-      let rewardCount = 0, rewardSumEx = 0;
+      const dates = computeDefaultDocDates(targetMonth);
+      const issueEl = document.getElementById('invIssueDate');
+      if (issueEl) issueEl.value = dates.issueDate;
+
+      let targetOrders = [];
+      if (currentSingleInvoiceOrderId) {
+        targetOrders = orders.filter(o => o.id === currentSingleInvoiceOrderId);
+      } else {
+        targetOrders = sortOrdersList(orders.filter(o => {
+          if (targetMonth !== 'ALL' && (!o.date || !o.date.startsWith(targetMonth))) return false;
+          if (targetName && (o[cat] || '') !== targetName) return false;
+          return true;
+        }));
+      }
+
+      // 請求書1ページ目（トップ画面）用の種別・経費別集計
+      const typeSummaryMap = new Map();
+      const offsetSummaryMap = new Map();
       let gasCount = 0, gasSumEx = 0;
       let highCount = 0, highSumEx = 0;
+      let lunch10Count = 0, lunch10SumEx = 0;
       let lunch8Count = 0, lunch8SumEx = 0;
       let otherCount = 0, otherSumEx = 0;
 
       targetOrders.forEach(o => {
-        const rVal = isStatement ? toInt(o.payRewardExTax) : toInt(o.reward);
-        if (rVal > 0 || targetOrders.length > 0) {
-          rewardCount++;
-          rewardSumEx += rVal;
+        const typeLabel = String(o.type || '').trim();
+        const rewardVal = toInt(o.reward);
+        if (typeLabel && typeLabel !== '業務委託') {
+          if (!typeSummaryMap.has(typeLabel)) {
+            typeSummaryMap.set(typeLabel, { count: 0, amount: 0 });
+          }
+          const entry = typeSummaryMap.get(typeLabel);
+          entry.count += 1;
+          entry.amount += rewardVal;
         }
-        const gRaw = toInt(o.gasoline);
-        if (gRaw > 0) {
-          gasCount++;
-          gasSumEx += gRaw;
-        }
-        const hRaw = toInt(o.highway);
-        if (hRaw > 0) {
-          highCount++;
-          highSumEx += hRaw;
-        }
-        const l8Raw = toInt(o.lunch8);
-        if (l8Raw > 0) {
-          lunch8Count++;
-          lunch8SumEx += l8Raw;
-        }
-        const miscRaw = toInt(o.lunch10) + toInt(o.otherExpense);
-        if (miscRaw > 0) {
-          otherCount++;
-          otherSumEx += miscRaw;
+
+        const isBillableExpense = o.transportType === '実費';
+        const gas = isBillableExpense ? toInt(o.gasoline) : 0;
+        const high = isBillableExpense ? toInt(o.highway) : 0;
+        const l10 = isBillableExpense ? toInt(o.lunch10) : 0;
+        const l8 = isBillableExpense ? toInt(o.lunch8) : 0;
+        const oth = isBillableExpense ? toInt(o.otherExpense) : 0;
+
+        if (gas > 0) { gasCount++; gasSumEx += gas; }
+        if (high > 0) { highCount++; highSumEx += high; }
+        if (l10 > 0) { lunch10Count++; lunch10SumEx += l10; }
+        if (l8 > 0) { lunch8Count++; lunch8SumEx += l8; }
+        if (oth > 0) { otherCount++; otherSumEx += oth; }
+
+        const offsetAmt = toInt(o.offsetAmount);
+        if (offsetAmt !== 0) {
+          const offKey = o.offsetLabel || '相殺項目';
+          if (!offsetSummaryMap.has(offKey)) {
+            offsetSummaryMap.set(offKey, { count: 0, amount: 0 });
+          }
+          const offEntry = offsetSummaryMap.get(offKey);
+          offEntry.count += 1;
+          offEntry.amount += offsetAmt;
         }
       });
 
-      const summaryItems = [
-        { summary: 'アテンド/ディレクター/取材', qty: rewardCount, unit: '件', unitPrice: '', taxRate: 10, amount: rewardSumEx },
-        { summary: 'ガソリン代(税抜)', qty: gasCount, unit: '件', unitPrice: '', taxRate: 10, amount: gasSumEx },
-        { summary: '高速料金(税抜)', qty: highCount, unit: '件', unitPrice: '', taxRate: 10, amount: highSumEx },
-        { summary: '宿泊費', qty: 0, unit: '件', unitPrice: '', taxRate: 10, amount: 0 },
-        { summary: '雑費(税抜)', qty: otherCount, unit: '件', unitPrice: '', taxRate: 10, amount: otherSumEx }
-      ];
+      const summaryItems = [];
+      typeSummaryMap.forEach((entry, label) => {
+        summaryItems.push({
+          summary: label,
+          qty: entry.count,
+          unit: '件',
+          unitPrice: '',
+          taxRate: 10,
+          amount: entry.amount
+        });
+      });
+
+      if (gasCount > 0 || gasSumEx > 0) {
+        summaryItems.push({ summary: 'ガソリン代(税抜)', qty: gasCount, unit: '件', unitPrice: '', taxRate: 10, amount: gasSumEx });
+      }
+      if (highCount > 0 || highSumEx > 0) {
+        summaryItems.push({ summary: '高速代(税抜)', qty: highCount, unit: '件', unitPrice: '', taxRate: 10, amount: highSumEx });
+      }
+      if (lunch10Count > 0 || lunch10SumEx > 0) {
+        summaryItems.push({ summary: '昼食代10%(税抜)', qty: lunch10Count, unit: '件', unitPrice: '', taxRate: 10, amount: lunch10SumEx });
+      }
+      if (otherCount > 0 || otherSumEx > 0) {
+        summaryItems.push({ summary: 'その他経費(税抜)', qty: otherCount, unit: '件', unitPrice: '', taxRate: 10, amount: otherSumEx });
+      }
       if (lunch8Count > 0 || lunch8SumEx > 0) {
         summaryItems.push({ summary: '※昼食代8%(税抜)', qty: lunch8Count, unit: '件', unitPrice: '', taxRate: 8, amount: lunch8SumEx });
       }
+      offsetSummaryMap.forEach((entry, label) => {
+        summaryItems.push({
+          summary: `${label}（相殺）`,
+          qty: entry.count,
+          unit: '件',
+          unitPrice: '',
+          taxRate: 10,
+          amount: -Math.abs(entry.amount)
+        });
+      });
 
-      const periodText = targetMonth === 'ALL'
-        ? '全期間分'
-        : `${Number(targetMonth.split('-')[0])}年${Number(targetMonth.split('-')[1])}月分`;
+      const detailRows = targetOrders.map(o => {
+        const shortDate = o.date ? `${Number(o.date.slice(5, 7))}/${Number(o.date.slice(8, 10))}` : '';
+        return {
+          id: o.id,
+          client: o.client || '',
+          date: o.date || '未定',
+          shortDate,
+          type: o.type || '',
+          store: o.store || o.company || '',
+          talent: o.talent || '',
+          description: [o.company, o.store, o.talent].filter(Boolean).join(' / ') || '案件',
+          reward: toInt(o.reward),
+          gasoline: toInt(o.gasoline),
+          highway: toInt(o.highway),
+          lunch10: toInt(o.lunch10),
+          lunch8: toInt(o.lunch8),
+          otherExpense: toInt(o.otherExpense),
+          offsetAmount: toInt(o.offsetAmount),
+          offsetLabel: o.offsetLabel || '',
+          exTax: toInt(o.billingExTax),
+          incTax: toInt(o.billingIncTax),
+          payRewardExTax: toInt(o.payRewardExTax),
+          payExpenseExTax: toInt(o.payExpenseExTax),
+          lunch8ExTax: toInt(o.lunch8)
+        };
+      });
 
-      const defaultStatementNote = '※立替高速料金は事前に了解が取れている場合のみお支払いたします。\n※当社では業務委託契約の為、源泉徴収を行っておりません。個人にて確定申告にて納税をお願い申し上げます。\n※当社はインボイス登録業者です。';
+      const periodText = targetMonth === 'ALL' ? '全期間分' : `${targetMonth.replace('-', '年')}月分`;
+      const addresseeDisp = targetName
+        ? (isStatement ? targetName : formatFormalAddressee(targetName))
+        : (isStatement ? '担当者各位' : '御取引先');
+
+      const statementDefaultNote =
+        '※立替高速料金は事前に了解が取れている場合のみお支払いたします。\n' +
+        '※当社では業務委託契約の為、源泉徴収を行っておりません。個人にて確定申告にて納税をお願い申し上げます。\n' +
+        '※当社はインボイス登録業者です。';
 
       invoiceDraft = {
         docTitle: isStatement ? '支払明細書' : '請　求　書',
-        docNo: invoiceDraft.docNo || 'D01-0068',
-        addressee: targetName ? formatFormalAddressee(targetName) : (cat === 'staff' ? '担当者各位' : 'お取引先各位'),
-        honorific: cat === 'staff' ? '様' : '御中',
+        docNo: 'D01-0068',
+        addressee: addresseeDisp,
+        honorific: isStatement ? '様' : '御中',
         periodLabel: periodText,
         dueDate: dates.dueDate,
-        note: isStatement ? defaultStatementNote : '',
+        note: isStatement ? statementDefaultNote : '',
+        prevCorrectionDiff: 0,
+        prevCorrectionNote: '',
         transferAdj: 0,
         otherAdj: 0,
         items: summaryItems,
-        detailRows: targetOrders.map(o => {
-          const shortDate = o.date ? `${Number(o.date.split('-')[1])}/${Number(o.date.split('-')[2])}` : '未定';
-          const lunch8Ex = toInt(o.lunch8);
-          return {
-            date: o.date ? o.date.replace(/-/g, '/') : '未定',
-            shortDate,
-            client: o.client || '',
-            type: o.type || '',
-            store: o.store || o.company || '',
-            talent: o.talent || '',
-            description: `${o.company || ''} ${o.store || ''} ${o.talent || ''}`.replace(/\s+/g, ' ').trim(),
-            reward: toInt(o.reward),
-            gasoline: toInt(o.gasoline),
-            highway: toInt(o.highway),
-            lunch8: toInt(o.lunch8),
-            lunch10: toInt(o.lunch10),
-            otherExpense: toInt(o.otherExpense),
-            payRewardExTax: toInt(o.payRewardExTax),
-            payExpenseExTax: toInt(o.payExpenseExTax),
-            lunch8ExTax: lunch8Ex,
-            exTax: isStatement ? toInt(o.payTotalExTax) : toInt(o.billingExTax),
-            incTax: isStatement ? toInt(o.payTotalIncTax) : toInt(o.billingIncTax)
-          };
-        })
+        detailRows
       };
 
+      const draftKey = `order_mgr_inv_draft_${invoiceDocMode}_${targetMonth}_${cat}_${targetName || 'ALL'}`;
       if (!notify) {
-        const savedDraft = loadSavedInvoiceDraft();
-        if (savedDraft) {
-          invoiceDraft = {
-            ...invoiceDraft,
-            ...savedDraft,
-            items: Array.isArray(savedDraft.items) ? savedDraft.items : invoiceDraft.items,
-            detailRows: Array.isArray(savedDraft.detailRows) ? savedDraft.detailRows : invoiceDraft.detailRows
-          };
-        }
+        try {
+          const savedDraftRaw = localStorage.getItem(draftKey);
+          if (savedDraftRaw) {
+            const savedDraft = JSON.parse(savedDraftRaw);
+            if (savedDraft && typeof savedDraft === 'object') {
+              invoiceDraft = {
+                ...invoiceDraft,
+                ...savedDraft,
+                items: Array.isArray(savedDraft.items) ? savedDraft.items : invoiceDraft.items,
+                detailRows: Array.isArray(savedDraft.detailRows) ? savedDraft.detailRows : invoiceDraft.detailRows
+              };
+            }
+          }
+        } catch (e) {}
       } else {
-        clearSavedInvoiceDraft();
+        try { localStorage.removeItem(draftKey); } catch (e) {}
       }
 
-      populateInvoiceSidebarFields();
-      renderInvoicePreview();
-      if (notify) showToast('抽出条件から請求・明細データを再読み込みしました', 'info');
-    }
+      document.getElementById('invEditDocTitle').value = invoiceDraft.docTitle;
+      document.getElementById('invEditDocNo').value = invoiceDraft.docNo;
+      document.getElementById('invEditAddressee').value = invoiceDraft.addressee;
+      document.getElementById('invEditHonorific').value = invoiceDraft.honorific;
+      document.getElementById('invEditPeriodLabel').value = invoiceDraft.periodLabel;
+      document.getElementById('invEditDueDate').value = invoiceDraft.dueDate;
+      const diffInp = document.getElementById('invEditPrevCorrectionDiff');
+      if (diffInp) diffInp.value = toInt(invoiceDraft.prevCorrectionDiff);
+      const diffNoteInp = document.getElementById('invEditPrevCorrectionNote');
+      if (diffNoteInp) diffNoteInp.value = invoiceDraft.prevCorrectionNote || '';
+      document.getElementById('invEditTransferAdj').value = toInt(invoiceDraft.transferAdj);
+      document.getElementById('invEditOtherAdj').value = toInt(invoiceDraft.otherAdj);
+      document.getElementById('invEditBankInfo').value = invoiceIssuerProfile.bankInfo;
+      document.getElementById('invEditNote').value = invoiceDraft.note;
+      document.getElementById('invEditIssuerName').value = invoiceIssuerProfile.name;
+      document.getElementById('invEditIssuerZip').value = invoiceIssuerProfile.zip;
+      document.getElementById('invEditIssuerAddress').value = invoiceIssuerProfile.address;
+      document.getElementById('invEditIssuerTel').value = invoiceIssuerProfile.tel;
+      document.getElementById('invEditIssuerStaff').value = invoiceIssuerProfile.staff;
+      document.getElementById('invEditIssuerRegNo').value = invoiceIssuerProfile.regNo;
 
-    function getInvoiceDraftStorageKey() {
-      const m = document.getElementById('invTargetMonth')?.value || 'ALL';
-      const c = document.getElementById('invTargetCategory')?.value || 'client';
-      const n = document.getElementById('invTargetName')?.value || 'ALL';
-      const single = currentSingleInvoiceOrderId || '';
-      return `order_mgr_inv_draft_v1_${invoiceDocMode}_${m}_${c}_${n}_${single}`;
-    }
-
-    function saveCurrentInvoiceDraft() {
-      try {
-        localStorage.setItem(getInvoiceDraftStorageKey(), JSON.stringify(invoiceDraft));
-      } catch (e) {}
-    }
-
-    function loadSavedInvoiceDraft() {
-      try {
-        const raw = localStorage.getItem(getInvoiceDraftStorageKey());
-        return raw ? JSON.parse(raw) : null;
-      } catch (e) {
-        return null;
+      const diffBox = document.getElementById('invInvoiceDiffBox');
+      if (diffBox) {
+        diffBox.classList.toggle('hidden', isStatement);
       }
-    }
 
-    function clearSavedInvoiceDraft() {
-      try {
-        localStorage.removeItem(getInvoiceDraftStorageKey());
-      } catch (e) {}
-    }
-
-    function populateInvoiceSidebarFields() {
-      const setVal = (id, v) => {
-        const el = document.getElementById(id);
-        if (el) el.value = v ?? '';
-      };
-      const isStatement = invoiceDocMode === 'statement';
       const adjBox = document.getElementById('invStatementAdjustBox');
       if (adjBox) {
         adjBox.classList.toggle('hidden', !isStatement);
         adjBox.classList.toggle('grid', isStatement);
       }
-      setVal('invEditAddressee', invoiceDraft.addressee);
-      setVal('invEditHonorific', invoiceDraft.honorific);
-      setVal('invEditDocTitle', invoiceDraft.docTitle);
-      setVal('invEditDocNo', invoiceDraft.docNo);
-      setVal('invEditDueDate', invoiceDraft.dueDate);
-      setVal('invEditPeriodLabel', invoiceDraft.periodLabel);
-      setVal('invEditTransferAdj', invoiceDraft.transferAdj ?? 0);
-      setVal('invEditOtherAdj', invoiceDraft.otherAdj ?? 0);
-      setVal('invEditBankInfo', invoiceIssuerProfile.bankInfo);
-      setVal('invEditNote', invoiceDraft.note);
-      setVal('invEditIssuerName', invoiceIssuerProfile.name);
-      setVal('invEditIssuerRegNo', invoiceIssuerProfile.regNo);
-      setVal('invEditIssuerZip', invoiceIssuerProfile.zip);
-      setVal('invEditIssuerAddress', invoiceIssuerProfile.address);
-      setVal('invEditIssuerTel', invoiceIssuerProfile.tel);
-      setVal('invEditIssuerStaff', invoiceIssuerProfile.staff);
+
       renderInvoiceDraftItemsEditor();
+      renderInvoicePreview();
+      if (notify) showToast('抽出データから再読込しました', 'info');
+    }
+
+    function saveCurrentInvoiceDraft() {
+      const targetMonth = document.getElementById('invTargetMonth')?.value || 'ALL';
+      const cat = document.getElementById('invTargetCategory')?.value || 'client';
+      const targetName = document.getElementById('invTargetName')?.value || '';
+      const draftKey = `order_mgr_inv_draft_${invoiceDocMode}_${targetMonth}_${cat}_${targetName || 'ALL'}`;
+      try {
+        localStorage.setItem(draftKey, JSON.stringify(invoiceDraft));
+      } catch (e) {}
     }
 
     function syncInvoiceDraftMeta() {
-      invoiceDraft.addressee = document.getElementById('invEditAddressee')?.value || '';
-      invoiceDraft.honorific = document.getElementById('invEditHonorific')?.value ?? '';
-      invoiceDraft.docTitle = document.getElementById('invEditDocTitle')?.value || '';
-      invoiceDraft.docNo = document.getElementById('invEditDocNo')?.value || '';
-      invoiceDraft.dueDate = document.getElementById('invEditDueDate')?.value || '';
-      invoiceDraft.periodLabel = document.getElementById('invEditPeriodLabel')?.value || '';
+      invoiceDraft.docTitle = document.getElementById('invEditDocTitle')?.value ?? invoiceDraft.docTitle;
+      invoiceDraft.docNo = document.getElementById('invEditDocNo')?.value ?? invoiceDraft.docNo;
+      invoiceDraft.addressee = document.getElementById('invEditAddressee')?.value ?? invoiceDraft.addressee;
+      invoiceDraft.honorific = document.getElementById('invEditHonorific')?.value ?? invoiceDraft.honorific;
+      invoiceDraft.periodLabel = document.getElementById('invEditPeriodLabel')?.value ?? invoiceDraft.periodLabel;
+      invoiceDraft.dueDate = document.getElementById('invEditDueDate')?.value ?? invoiceDraft.dueDate;
+      invoiceDraft.prevCorrectionDiff = toInt(document.getElementById('invEditPrevCorrectionDiff')?.value);
+      invoiceDraft.prevCorrectionNote = document.getElementById('invEditPrevCorrectionNote')?.value ?? invoiceDraft.prevCorrectionNote;
       invoiceDraft.transferAdj = toInt(document.getElementById('invEditTransferAdj')?.value);
       invoiceDraft.otherAdj = toInt(document.getElementById('invEditOtherAdj')?.value);
-      invoiceDraft.note = document.getElementById('invEditNote')?.value || '';
+      invoiceDraft.note = document.getElementById('invEditNote')?.value ?? invoiceDraft.note;
+      saveCurrentInvoiceDraft();
+      renderInvoicePreview();
+    }
+
+    function updatePrevCorrectionDiffFromPreview(val) {
+      const num = toInt(val);
+      invoiceDraft.prevCorrectionDiff = num;
+      const sideInp = document.getElementById('invEditPrevCorrectionDiff');
+      if (sideInp) sideInp.value = num;
+      saveCurrentInvoiceDraft();
+      renderInvoicePreview();
+    }
+
+    function updatePrevCorrectionNoteFromPreview(val) {
+      invoiceDraft.prevCorrectionNote = String(val ?? '');
+      const sideInp = document.getElementById('invEditPrevCorrectionNote');
+      if (sideInp) sideInp.value = invoiceDraft.prevCorrectionNote;
       saveCurrentInvoiceDraft();
       renderInvoicePreview();
     }
@@ -2978,34 +2501,39 @@
       const container = document.getElementById('invDraftItemsEditor');
       const countEl = document.getElementById('invDraftRowCount');
       const isStatement = invoiceDocMode === 'statement';
+      const list = isStatement ? (invoiceDraft.detailRows || []) : (invoiceDraft.items || []);
+      if (countEl) countEl.textContent = String(list.length);
+      if (!container) return;
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="text-center text-slate-400 py-4">明細行がありません。「＋ 行を追加」から追加できます。</div>`;
+        return;
+      }
 
       if (isStatement) {
-        const dRows = invoiceDraft.detailRows || [];
-        if (countEl) countEl.textContent = dRows.length;
-        if (!container) return;
-        container.innerHTML = dRows.map((row, idx) => `
+        container.innerHTML = list.map((row, idx) => `
           <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/80 space-y-1.5">
             <div class="flex items-center justify-between gap-1">
-              <span class="text-[10px] font-extrabold text-sky-700">No.${idx + 1}</span>
+              <span class="text-[10px] font-extrabold text-slate-500">No.${idx + 1}</span>
               <button type="button" onclick="removeInvoiceDraftItem(${idx})" class="text-[10px] font-bold text-rose-600 hover:underline">削除</button>
             </div>
             <div class="grid grid-cols-3 gap-1">
-              <input type="text" value="${escapeHtml(row.client)}" oninput="updateStatementDetailRow(${idx}, 'client', this.value)" placeholder="依頼元" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold" />
-              <input type="text" value="${escapeHtml(row.shortDate)}" oninput="updateStatementDetailRow(${idx}, 'shortDate', this.value)" placeholder="実施日" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] text-center font-bold" />
-              <input type="text" value="${escapeHtml(row.type)}" oninput="updateStatementDetailRow(${idx}, 'type', this.value)" placeholder="種別" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] text-center font-bold" />
+              <input type="text" value="${escapeHtml(row.client)}" oninput="updateInvoiceDraftItem(${idx}, 'client', this.value)" placeholder="依頼元" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold" />
+              <input type="text" value="${escapeHtml(row.shortDate)}" oninput="updateInvoiceDraftItem(${idx}, 'shortDate', this.value)" placeholder="実施日" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] text-center" />
+              <input type="text" value="${escapeHtml(row.type)}" oninput="updateInvoiceDraftItem(${idx}, 'type', this.value)" placeholder="種別" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] text-center" />
             </div>
             <div class="grid grid-cols-2 gap-1">
-              <input type="text" value="${escapeHtml(row.store)}" oninput="updateStatementDetailRow(${idx}, 'store', this.value)" placeholder="店舗名" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold" />
-              <input type="text" value="${escapeHtml(row.talent)}" oninput="updateStatementDetailRow(${idx}, 'talent', this.value)" placeholder="演者名または取材名" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px]" />
+              <input type="text" value="${escapeHtml(row.store)}" oninput="updateInvoiceDraftItem(${idx}, 'store', this.value)" placeholder="店舗名" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px]" />
+              <input type="text" value="${escapeHtml(row.talent)}" oninput="updateInvoiceDraftItem(${idx}, 'talent', this.value)" placeholder="演者名または取材名" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px]" />
             </div>
             <div class="grid grid-cols-2 gap-1">
               <div>
-                <label class="block text-[9px] font-bold text-slate-500">支払報酬(税抜)</label>
-                <input type="number" value="${toInt(row.payRewardExTax)}" oninput="updateStatementDetailRow(${idx}, 'payRewardExTax', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-extrabold text-right" />
+                <label class="block text-[9px] text-slate-500">支払報酬(税抜)</label>
+                <input type="number" value="${toInt(row.payRewardExTax)}" oninput="updateInvoiceDraftItem(${idx}, 'payRewardExTax', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-right" />
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500">支払経費(税抜)</label>
-                <input type="number" value="${toInt(row.payExpenseExTax)}" oninput="updateStatementDetailRow(${idx}, 'payExpenseExTax', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-extrabold text-right" />
+                <label class="block text-[9px] text-slate-500">支払経費(税抜)</label>
+                <input type="number" value="${toInt(row.payExpenseExTax)}" oninput="updateInvoiceDraftItem(${idx}, 'payExpenseExTax', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-right" />
               </div>
             </div>
           </div>
@@ -3013,75 +2541,73 @@
         return;
       }
 
-      if (countEl) countEl.textContent = invoiceDraft.items.length;
-      if (!container) return;
-
-      container.innerHTML = invoiceDraft.items.map((item, idx) => `
+      container.innerHTML = list.map((item, idx) => `
         <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/80 space-y-1.5">
           <div class="flex items-center justify-between gap-1">
-            <span class="text-[10px] font-extrabold text-indigo-700">行 #${idx + 1}</span>
+            <span class="text-[10px] font-extrabold text-slate-500">行 ${idx + 1}</span>
             <button type="button" onclick="removeInvoiceDraftItem(${idx})" class="text-[10px] font-bold text-rose-600 hover:underline">削除</button>
           </div>
-          <input type="text" value="${escapeHtml(item.summary)}" oninput="updateInvoiceDraftItem(${idx}, 'summary', this.value)" placeholder="摘要" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold" />
+          <input type="text" value="${escapeHtml(item.summary)}" oninput="updateInvoiceDraftItem(${idx}, 'summary', this.value)" placeholder="摘要（例: 取材）" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold" />
           <div class="grid grid-cols-4 gap-1">
             <div>
-              <label class="block text-[9px] font-bold text-slate-500">数量</label>
-              <input type="number" value="${item.qty !== '' ? toInt(item.qty) : ''}" oninput="updateInvoiceDraftItem(${idx}, 'qty', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-[11px] text-right font-bold" />
+              <label class="block text-[9px] text-slate-500">数量</label>
+              <input type="number" value="${item.qty === '' ? '' : toInt(item.qty)}" oninput="updateInvoiceDraftItem(${idx}, 'qty', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-[11px] text-right" />
             </div>
             <div>
-              <label class="block text-[9px] font-bold text-slate-500">単位</label>
-              <input type="text" value="${escapeHtml(item.unit)}" oninput="updateInvoiceDraftItem(${idx}, 'unit', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-[11px] text-center" />
+              <label class="block text-[9px] text-slate-500">単価</label>
+              <input type="number" value="${item.unitPrice === '' ? '' : toInt(item.unitPrice)}" oninput="updateInvoiceDraftItem(${idx}, 'unitPrice', this.value)" placeholder="任意" class="w-full rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-[11px] text-right" />
             </div>
             <div>
-              <label class="block text-[9px] font-bold text-slate-500">単価</label>
-              <input type="number" value="${item.unitPrice !== '' && item.unitPrice !== null ? toInt(item.unitPrice) : ''}" oninput="updateInvoiceDraftItem(${idx}, 'unitPrice', this.value)" placeholder="空欄可" class="w-full rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-[11px] text-right" />
-            </div>
-            <div>
-              <label class="block text-[9px] font-bold text-slate-500">税率</label>
+              <label class="block text-[9px] text-slate-500">税率</label>
               <select onchange="updateInvoiceDraftItem(${idx}, 'taxRate', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-1 py-1 text-[11px] font-bold">
                 <option value="10" ${Number(item.taxRate) === 10 ? 'selected' : ''}>10%</option>
                 <option value="8" ${Number(item.taxRate) === 8 ? 'selected' : ''}>8%</option>
                 <option value="0" ${Number(item.taxRate) === 0 ? 'selected' : ''}>0%</option>
               </select>
             </div>
-          </div>
-          <div>
-            <label class="block text-[9px] font-bold text-slate-500">金額（税抜）</label>
-            <input type="number" value="${toInt(item.amount)}" oninput="updateInvoiceDraftItem(${idx}, 'amount', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-extrabold text-right text-indigo-900" />
+            <div>
+              <label class="block text-[9px] text-slate-500">金額(税抜)</label>
+              <input type="number" value="${toInt(item.amount)}" oninput="updateInvoiceDraftItem(${idx}, 'amount', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-[11px] font-bold text-right" />
+            </div>
           </div>
         </div>
       `).join('');
     }
 
-    function updateInvoiceDraftItem(idx, field, val) {
+    function updateInvoiceDraftItem(idx, field, value) {
+      if (invoiceDocMode === 'statement') {
+        const row = invoiceDraft.detailRows[idx];
+        if (!row) return;
+        if (field === 'payRewardExTax' || field === 'payExpenseExTax') {
+          row[field] = toInt(value);
+        } else {
+          row[field] = value;
+        }
+        saveCurrentInvoiceDraft();
+        renderInvoicePreview();
+        return;
+      }
+
       const item = invoiceDraft.items[idx];
       if (!item) return;
-      if (field === 'qty' || field === 'unitPrice') {
-        item[field] = val === '' ? '' : toInt(val);
-        if (item.qty !== '' && item.unitPrice !== '' && item.unitPrice !== null) {
+      if (field === 'qty') {
+        item.qty = value === '' ? '' : toInt(value);
+        if (item.unitPrice !== '' && item.unitPrice !== null && item.unitPrice !== undefined) {
           item.amount = toInt(item.qty) * toInt(item.unitPrice);
-          const editor = document.getElementById('invDraftItemsEditor');
-          const amtInput = editor?.querySelector(`[data-amt-idx="${idx}"]`);
-          if (amtInput) amtInput.value = item.amount;
+          renderInvoiceDraftItemsEditor();
         }
-      } else if (field === 'amount') {
-        item.amount = toInt(val);
+      } else if (field === 'unitPrice') {
+        item.unitPrice = value === '' ? '' : toInt(value);
+        if (item.unitPrice !== '') {
+          item.amount = (toInt(item.qty) || 1) * toInt(item.unitPrice);
+          renderInvoiceDraftItemsEditor();
+        }
       } else if (field === 'taxRate') {
-        item.taxRate = Number(val);
+        item.taxRate = Number(value);
+      } else if (field === 'amount') {
+        item.amount = toInt(value);
       } else {
-        item[field] = val;
-      }
-      saveCurrentInvoiceDraft();
-      renderInvoicePreview();
-    }
-
-    function updateStatementDetailRow(idx, field, val) {
-      const row = invoiceDraft.detailRows[idx];
-      if (!row) return;
-      if (field === 'payRewardExTax' || field === 'payExpenseExTax') {
-        row[field] = toInt(val);
-      } else {
-        row[field] = val;
+        item[field] = value;
       }
       saveCurrentInvoiceDraft();
       renderInvoicePreview();
@@ -3090,9 +2616,10 @@
     function addInvoiceDraftItem() {
       if (invoiceDocMode === 'statement') {
         invoiceDraft.detailRows.push({
+          id: generateOrderId(),
+          client: '',
           date: '',
           shortDate: '',
-          client: '',
           type: '取材',
           store: '',
           talent: '',
@@ -3100,14 +2627,14 @@
           reward: 0,
           gasoline: 0,
           highway: 0,
-          lunch8: 0,
           lunch10: 0,
+          lunch8: 0,
           otherExpense: 0,
+          exTax: 0,
+          incTax: 0,
           payRewardExTax: 0,
           payExpenseExTax: 0,
-          lunch8ExTax: 0,
-          exTax: 0,
-          incTax: 0
+          lunch8ExTax: 0
         });
       } else {
         invoiceDraft.items.push({
@@ -3142,16 +2669,6 @@
         invoiceDraft.items.splice(idx, 1);
       }
       saveCurrentInvoiceDraft();
-      renderInvoiceDraftItemsEditor();
-      renderInvoicePreview();
-    }
-
-    function removeInvoiceDraftItem(idx) {
-      if (invoiceDocMode === 'statement') {
-        invoiceDraft.detailRows.splice(idx, 1);
-      } else {
-        invoiceDraft.items.splice(idx, 1);
-      }
       renderInvoiceDraftItemsEditor();
       renderInvoicePreview();
     }
@@ -3370,7 +2887,9 @@
       const tax8 = Math.round(ex8 * 0.08);
       const subTotal = ex10 + ex8 + ex0;
       const totalTax = tax10 + tax8;
-      const grandTotal = subTotal + totalTax;
+      const prevCorrectionDiff = toInt(invoiceDraft.prevCorrectionDiff);
+      const prevCorrectionNote = String(invoiceDraft.prevCorrectionNote || '');
+      const grandTotal = subTotal + totalTax + prevCorrectionDiff;
 
       // ご提示画像(image_db7560.png)の13行明細グリッドを構築
       const MIN_ROWS = 13;
@@ -3522,6 +3041,10 @@
                   </tr>
                 </tbody>
               </table>
+              <div class="mt-2 pt-1.5 border-t border-slate-300 space-y-1">
+                <label class="block text-[10px] font-bold text-slate-700">前月の訂正内容</label>
+                <input type="text" value="${escapeHtml(prevCorrectionNote)}" onchange="updatePrevCorrectionNoteFromPreview(this.value)" placeholder="例: ○月○日分 交通費計上漏れの訂正（なければ空欄）" class="w-full rounded border border-slate-300 bg-amber-50/50 hover:bg-amber-100/60 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#0068b7] px-2 py-1 text-[11px] text-slate-900 print:border-transparent print:bg-transparent print:px-0" />
+              </div>
             </div>
 
             <div class="col-span-5 border-l border-slate-500">
@@ -3533,6 +3056,12 @@
                 <tr class="border-b border-slate-400">
                   <td class="w-28 bg-[#0068b7] text-white text-center font-bold py-1.5 px-2 border-b border-white/30">消費税</td>
                   <td class="py-1.5 px-3 text-right font-semibold">${totalTax.toLocaleString('ja-JP')}</td>
+                </tr>
+                <tr class="border-b border-slate-400">
+                  <td class="w-28 bg-[#0068b7] text-white text-center font-bold py-1.5 px-2 border-b border-white/30">前月訂正金額</td>
+                  <td class="py-1 px-2 text-right font-semibold">
+                    <input type="number" value="${prevCorrectionDiff}" onchange="updatePrevCorrectionDiffFromPreview(this.value)" aria-label="前月訂正金額" class="w-full text-right font-semibold bg-amber-50/60 hover:bg-amber-100/70 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#0068b7] rounded px-1.5 py-0.5 text-xs print:bg-transparent print:px-0" />
+                  </td>
                 </tr>
                 <tr>
                   <td class="w-28 bg-[#0068b7] text-white text-center font-bold py-1.5 px-2">合計</td>
@@ -3580,8 +3109,8 @@
                 <th class="border border-slate-400 py-1.5 px-1.5 text-center">報酬(税抜)</th>
                 <th class="border border-slate-400 py-1.5 px-1.5 text-center">ガソリン代(税抜)</th>
                 <th class="border border-slate-400 py-1.5 px-1.5 text-center">高速代(税抜)</th>
-                <th class="border border-slate-400 py-1.5 px-1.5 text-center">昼食代8%(税抜)</th>
                 <th class="border border-slate-400 py-1.5 px-1.5 text-center">昼食代10%(税抜)</th>
+                <th class="border border-slate-400 py-1.5 px-1.5 text-center">昼食代8%(税抜)</th>
                 <th class="border border-slate-400 py-1.5 px-1.5 text-center">その他経費(税抜)</th>
                 <th class="border border-slate-400 py-1.5 px-1.5 text-center">税抜小計</th>
                 <th class="border border-slate-400 py-1.5 px-1.5 text-center">税込金額</th>
@@ -3595,8 +3124,8 @@
                   <td class="border border-slate-300 py-1 px-1.5 text-right">${formatCurrency(item.reward)}</td>
                   <td class="border border-slate-300 py-1 px-1.5 text-right">${formatCurrency(item.gasoline)}</td>
                   <td class="border border-slate-300 py-1 px-1.5 text-right">${formatCurrency(item.highway)}</td>
-                  <td class="border border-slate-300 py-1 px-1.5 text-right">${formatCurrency(item.lunch8)}</td>
                   <td class="border border-slate-300 py-1 px-1.5 text-right">${formatCurrency(item.lunch10)}</td>
+                  <td class="border border-slate-300 py-1 px-1.5 text-right">${formatCurrency(item.lunch8)}</td>
                   <td class="border border-slate-300 py-1 px-1.5 text-right">${formatCurrency(item.otherExpense)}</td>
                   <td class="border border-slate-300 py-1 px-1.5 text-right font-bold">${formatCurrency(item.exTax)}</td>
                   <td class="border border-slate-300 py-1 px-1.5 text-right font-extrabold">${formatCurrency(item.incTax)}</td>
@@ -3609,8 +3138,8 @@
                 <td class="border border-slate-400 py-1.5 px-1.5 text-right">${formatCurrency(sumDReward)}</td>
                 <td class="border border-slate-400 py-1.5 px-1.5 text-right">${formatCurrency(sumDGas)}</td>
                 <td class="border border-slate-400 py-1.5 px-1.5 text-right">${formatCurrency(sumDHigh)}</td>
-                <td class="border border-slate-400 py-1.5 px-1.5 text-right">${formatCurrency(sumDL8)}</td>
                 <td class="border border-slate-400 py-1.5 px-1.5 text-right">${formatCurrency(sumDL10)}</td>
+                <td class="border border-slate-400 py-1.5 px-1.5 text-right">${formatCurrency(sumDL8)}</td>
                 <td class="border border-slate-400 py-1.5 px-1.5 text-right">${formatCurrency(sumDOther)}</td>
                 <td class="border border-slate-400 py-1.5 px-1.5 text-right">${formatCurrency(sumDEx)}</td>
                 <td class="border border-slate-400 py-1.5 px-1.5 text-right">${formatCurrency(sumDInc)}</td>
@@ -3690,7 +3219,7 @@
 const SHEET_HEADERS = [
   '管理ID', 'ステータス', '委託元', '依頼元', '実施日', '種別',
   '企業名', '店舗名', '演者名または取材名', '担当者',
-  '報酬(税抜)', '交通費', 'ガソリン代(税抜)', '高速代(税抜)', '昼食代8%(税抜)', '昼食代10%(税抜)', 'その他経費(税抜)',
+  '報酬(税抜)', '交通費', 'ガソリン代(税抜)', '高速代(税抜)', '昼食代10%(税抜)', '昼食代8%(税抜)', 'その他経費(税抜)',
   '請求金額(税抜)', '請求金額(税込)', '支払報酬(税抜)', '支払経費(税抜)', '支払総額(税抜)', '支払総額(税込)', '特記事項'
 ];
 
@@ -3749,8 +3278,8 @@ function doGet(e) {
         transportType: String(r[11] || '').trim(),
         gasoline: r[12] || 0,
         highway: r[13] || 0,
-        lunch8: r[14] || 0,
-        lunch10: r[15] || 0,
+        lunch10: r[14] || 0,
+        lunch8: r[15] || 0,
         otherExpense: r[16] || 0,
         billingExTax: r[17] || 0,
         billingIncTax: r[18] || 0,
@@ -3790,9 +3319,9 @@ function doPost(e) {
     const matrix = list.map(o => [
       o.id || '', o.status || '確定', o.consignor || '', o.client || '',
       o.date || '', o.type || '', o.company || '', o.store || '',
-      o.talent || '', o.staff || '', Number(o.reward || 0), o.transportType || '',
-      Number(o.gasoline || 0), Number(o.highway || 0), Number(o.lunch8 || 0),
-      Number(o.lunch10 || 0), Number(o.otherExpense || 0),
+      o.reward || 0, o.transportType || '',
+      Number(o.gasoline || 0), Number(o.highway || 0), Number(o.lunch10 || 0),
+      Number(o.lunch8 || 0), Number(o.otherExpense || 0),
       Number(o.billingExTax || 0), Number(o.billingIncTax || 0),
       Number(o.payRewardExTax || 0), Number(o.payExpenseExTax || 0),
       Number(o.payTotalExTax || 0), Number(o.payTotalIncTax || 0), o.note || ''
