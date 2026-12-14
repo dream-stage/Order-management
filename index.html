@@ -1137,6 +1137,8 @@
     let isSyncingSheets = false;
     let queuedSyncRequest = false;
     let hasPendingSync = false;
+    let hasInitialFetchCompleted = false;
+    let lastKnownRemoteCount = 0;
 
     // =========================================================================
     // コアユーティリティ・正規化・永続化ストレージ関数
@@ -1153,8 +1155,14 @@
 
     function toInt(val) {
       if (typeof val === 'number') return Number.isFinite(val) ? Math.round(val) : 0;
-      if (!val) return 0;
-      const cleaned = String(val).replace(/[,¥￥円\s]/g, '').trim();
+      if (val === null || val === undefined || val === '') return 0;
+      const half = String(val).replace(/[０-９－−ー＋]/g, ch => {
+        if (ch === '－' || ch === '−' || ch === 'ー') return '-';
+        if (ch === '＋') return '+';
+        return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
+      });
+      const cleaned = half.replace(/[,¥￥円\s]/g, '').trim();
+      if (!cleaned || cleaned === '-' || cleaned === '+') return 0;
       const num = Number(cleaned);
       return Number.isFinite(num) ? Math.round(num) : 0;
     }
@@ -1298,7 +1306,7 @@
       const transportType = String(raw.transportType || '').trim();
 
       const expenseSum = gasoline + highway + lunch8 + lunch10 + otherExpense;
-      const defaultBillingEx = (transportType === '実費' ? (reward + expenseSum) : reward) - offsetAmount;
+      const defaultBillingEx = (reward + expenseSum) - offsetAmount;
       const defaultBillingInc = Math.round(defaultBillingEx * 1.1);
 
       // すでに税抜として入力・保存されている金額を二重に税抜換算（÷1.08 / ÷1.1）しないようそのまま保持
@@ -1875,6 +1883,20 @@
                 <span>支払税抜: <strong class="text-rose-600">${formatCurrency(o.payTotalExTax)}</strong></span>
                 <span>粗利税抜: <strong class="text-emerald-700">${formatCurrency(profitEx)}</strong></span>
                 ${o.transportType ? `<span class="text-[11px] text-slate-500">交通費: ${escapeHtml(o.transportType)}</span>` : ''}
+                ${(() => {
+                  const expParts = [];
+                  if (toInt(o.gasoline) !== 0) expParts.push(`ガソリン ${formatCurrency(o.gasoline)}`);
+                  if (toInt(o.highway) !== 0) expParts.push(`高速 ${formatCurrency(o.highway)}`);
+                  if (toInt(o.lunch10) !== 0) expParts.push(`昼食10% ${formatCurrency(o.lunch10)}`);
+                  if (toInt(o.lunch8) !== 0) expParts.push(`昼食8% ${formatCurrency(o.lunch8)}`);
+                  if (toInt(o.otherExpense) !== 0) expParts.push(`その他 ${formatCurrency(o.otherExpense)}`);
+                  const expTotal = toInt(o.payExpenseExTax);
+                  if (expParts.length > 0 || expTotal !== 0) {
+                    const detailStr = expParts.length > 0 ? `（${expParts.join(' / ')}）` : '';
+                    return `<span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 text-[11px] font-bold">経費(税抜): ${formatCurrency(expTotal)}${detailStr}</span>`;
+                  }
+                  return '';
+                })()}
                 ${toInt(o.offsetAmount) !== 0 || o.offsetLabel ? `<span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold">相殺${o.offsetLabel ? '(' + escapeHtml(o.offsetLabel) + ')' : ''}: -${formatCurrency(o.offsetAmount)}</span>` : ''}
               </div>
               ${o.note ? `<div class="text-[11px] text-slate-500 bg-slate-50 px-2 py-0.5 rounded-lg">備考: ${escapeHtml(o.note)}</div>` : ''}
@@ -2281,18 +2303,25 @@
           entry.amount += rewardVal;
         }
 
-        const isBillableExpense = o.transportType === '実費';
-        const gas = isBillableExpense ? toInt(o.gasoline) : 0;
-        const high = isBillableExpense ? toInt(o.highway) : 0;
-        const l10 = isBillableExpense ? toInt(o.lunch10) : 0;
-        const l8 = isBillableExpense ? toInt(o.lunch8) : 0;
-        const oth = isBillableExpense ? toInt(o.otherExpense) : 0;
+        const gas = toInt(o.gasoline);
+        const high = toInt(o.highway);
+        const l10 = toInt(o.lunch10);
+        const l8 = toInt(o.lunch8);
+        const oth = toInt(o.otherExpense);
+        const itemExpSum = gas + high + l10 + l8 + oth;
+        const payExpVal = toInt(o.payExpenseExTax);
 
         if (gas > 0) { gasCount++; gasSumEx += gas; }
         if (high > 0) { highCount++; highSumEx += high; }
         if (l10 > 0) { lunch10Count++; lunch10SumEx += l10; }
         if (l8 > 0) { lunch8Count++; lunch8SumEx += l8; }
         if (oth > 0) { otherCount++; otherSumEx += oth; }
+
+        // 各経費内訳が0で支払経費(税抜)のみに直接金額が修正されている場合もその他経費として拾う
+        if (itemExpSum === 0 && payExpVal > 0) {
+          otherCount++;
+          otherSumEx += payExpVal;
+        }
 
         const offsetAmt = toInt(o.offsetAmount);
         if (offsetAmt !== 0) {
@@ -2346,6 +2375,15 @@
 
       const detailRows = targetOrders.map(o => {
         const shortDate = o.date ? `${Number(o.date.slice(5, 7))}/${Number(o.date.slice(8, 10))}` : '';
+        const gas = toInt(o.gasoline);
+        const high = toInt(o.highway);
+        const l10 = toInt(o.lunch10);
+        const l8 = toInt(o.lunch8);
+        const itemExpSum = gas + high + l10 + l8 + toInt(o.otherExpense);
+        const payExpVal = toInt(o.payExpenseExTax);
+        const oth = (itemExpSum === 0 && payExpVal > 0) ? payExpVal : toInt(o.otherExpense);
+        const rowExTax = (toInt(o.reward) + gas + high + l10 + l8 + oth) - toInt(o.offsetAmount);
+        const rowIncTax = Math.round(rowExTax * 1.1);
         return {
           id: o.id,
           client: o.client || '',
@@ -2356,18 +2394,18 @@
           talent: o.talent || '',
           description: [o.company, o.store, o.talent].filter(Boolean).join(' / ') || '案件',
           reward: toInt(o.reward),
-          gasoline: toInt(o.gasoline),
-          highway: toInt(o.highway),
-          lunch10: toInt(o.lunch10),
-          lunch8: toInt(o.lunch8),
-          otherExpense: toInt(o.otherExpense),
+          gasoline: gas,
+          highway: high,
+          lunch10: l10,
+          lunch8: l8,
+          otherExpense: oth,
           offsetAmount: toInt(o.offsetAmount),
           offsetLabel: o.offsetLabel || '',
-          exTax: toInt(o.billingExTax),
-          incTax: toInt(o.billingIncTax),
+          exTax: rowExTax,
+          incTax: rowIncTax,
           payRewardExTax: toInt(o.payRewardExTax),
-          payExpenseExTax: toInt(o.payExpenseExTax),
-          lunch8ExTax: toInt(o.lunch8)
+          payExpenseExTax: payExpVal,
+          lunch8ExTax: l8
         };
       });
 
@@ -2404,11 +2442,27 @@
           if (savedDraftRaw) {
             const savedDraft = JSON.parse(savedDraftRaw);
             if (savedDraft && typeof savedDraft === 'object') {
+              // 手動追加された明細行のみ保持し、受注管理から抽出された最新明細・金額を常に反映する
+              const manualItems = Array.isArray(savedDraft.items)
+                ? savedDraft.items.filter(it => it && it.isManualRow)
+                : [];
+              const mergedItems = [...summaryItems, ...manualItems];
+
               invoiceDraft = {
                 ...invoiceDraft,
-                ...savedDraft,
-                items: Array.isArray(savedDraft.items) ? savedDraft.items : invoiceDraft.items,
-                detailRows: Array.isArray(savedDraft.detailRows) ? savedDraft.detailRows : invoiceDraft.detailRows
+                docTitle: savedDraft.docTitle || invoiceDraft.docTitle,
+                docNo: savedDraft.docNo || invoiceDraft.docNo,
+                addressee: savedDraft.addressee || invoiceDraft.addressee,
+                honorific: savedDraft.honorific !== undefined ? savedDraft.honorific : invoiceDraft.honorific,
+                periodLabel: savedDraft.periodLabel || invoiceDraft.periodLabel,
+                dueDate: savedDraft.dueDate || invoiceDraft.dueDate,
+                note: savedDraft.note !== undefined ? savedDraft.note : invoiceDraft.note,
+                prevCorrectionDiff: toInt(savedDraft.prevCorrectionDiff),
+                prevCorrectionNote: savedDraft.prevCorrectionNote || '',
+                transferAdj: toInt(savedDraft.transferAdj),
+                otherAdj: toInt(savedDraft.otherAdj),
+                items: mergedItems,
+                detailRows
               };
             }
           }
@@ -2471,7 +2525,8 @@
       invoiceDraft.honorific = document.getElementById('invEditHonorific')?.value ?? invoiceDraft.honorific;
       invoiceDraft.periodLabel = document.getElementById('invEditPeriodLabel')?.value ?? invoiceDraft.periodLabel;
       invoiceDraft.dueDate = document.getElementById('invEditDueDate')?.value ?? invoiceDraft.dueDate;
-      invoiceDraft.prevCorrectionDiff = toInt(document.getElementById('invEditPrevCorrectionDiff')?.value);
+      const rawDiff = document.getElementById('invEditPrevCorrectionDiff')?.value ?? '';
+      invoiceDraft.prevCorrectionDiff = toInt(rawDiff);
       invoiceDraft.prevCorrectionNote = document.getElementById('invEditPrevCorrectionNote')?.value ?? invoiceDraft.prevCorrectionNote;
       invoiceDraft.transferAdj = toInt(document.getElementById('invEditTransferAdj')?.value);
       invoiceDraft.otherAdj = toInt(document.getElementById('invEditOtherAdj')?.value);
@@ -2481,12 +2536,23 @@
     }
 
     function updatePrevCorrectionDiffFromPreview(val) {
-      const num = toInt(val);
+      const raw = String(val ?? '');
+      const num = toInt(raw);
       invoiceDraft.prevCorrectionDiff = num;
       const sideInp = document.getElementById('invEditPrevCorrectionDiff');
       if (sideInp) sideInp.value = num;
       saveCurrentInvoiceDraft();
-      renderInvoicePreview();
+      const topTotalEl = document.getElementById('invPreviewGrandTotalTop');
+      const bottomTotalEl = document.getElementById('invPreviewGrandTotalBottom');
+      if (topTotalEl && bottomTotalEl) {
+        const subTotal = Number(topTotalEl.dataset.subtotal || 0);
+        const totalTax = Number(topTotalEl.dataset.totaltax || 0);
+        const grandTotal = subTotal + totalTax + num;
+        topTotalEl.textContent = `${grandTotal.toLocaleString('ja-JP')} 円（税込）`;
+        bottomTotalEl.textContent = grandTotal.toLocaleString('ja-JP');
+      } else {
+        renderInvoicePreview();
+      }
     }
 
     function updatePrevCorrectionNoteFromPreview(val) {
@@ -2494,7 +2560,6 @@
       const sideInp = document.getElementById('invEditPrevCorrectionNote');
       if (sideInp) sideInp.value = invoiceDraft.prevCorrectionNote;
       saveCurrentInvoiceDraft();
-      renderInvoicePreview();
     }
 
     function renderInvoiceDraftItemsEditor() {
@@ -2955,7 +3020,7 @@
                 <table class="w-full border-collapse border border-slate-500">
                   <tr>
                     <td class="w-24 bg-[#0068b7] text-white text-center text-xs font-bold py-2.5 px-2">合計</td>
-                    <td class="py-2 px-4 text-center text-lg sm:text-xl font-bold tracking-wide">
+                    <td id="invPreviewGrandTotalTop" data-subtotal="${subTotal}" data-totaltax="${totalTax}" class="py-2 px-4 text-center text-lg sm:text-xl font-bold tracking-wide">
                       ${toInt(grandTotal).toLocaleString('ja-JP')} 円（税込）
                     </td>
                   </tr>
@@ -3043,7 +3108,7 @@
               </table>
               <div class="mt-2 pt-1.5 border-t border-slate-300 space-y-1">
                 <label class="block text-[10px] font-bold text-slate-700">前月の訂正内容</label>
-                <input type="text" value="${escapeHtml(prevCorrectionNote)}" onchange="updatePrevCorrectionNoteFromPreview(this.value)" placeholder="例: ○月○日分 交通費計上漏れの訂正（なければ空欄）" class="w-full rounded border border-slate-300 bg-amber-50/50 hover:bg-amber-100/60 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#0068b7] px-2 py-1 text-[11px] text-slate-900 print:border-transparent print:bg-transparent print:px-0" />
+                <input type="text" value="${escapeHtml(prevCorrectionNote)}" oninput="updatePrevCorrectionNoteFromPreview(this.value)" placeholder="例: ○月○日分 交通費計上漏れの訂正（なければ空欄）" class="w-full rounded border border-slate-300 bg-amber-50/50 hover:bg-amber-100/60 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#0068b7] px-2 py-1 text-[11px] text-slate-900 print:border-transparent print:bg-transparent print:px-0" />
               </div>
             </div>
 
@@ -3060,12 +3125,12 @@
                 <tr class="border-b border-slate-400">
                   <td class="w-28 bg-[#0068b7] text-white text-center font-bold py-1.5 px-2 border-b border-white/30">前月訂正金額</td>
                   <td class="py-1 px-2 text-right font-semibold">
-                    <input type="number" value="${prevCorrectionDiff}" onchange="updatePrevCorrectionDiffFromPreview(this.value)" aria-label="前月訂正金額" class="w-full text-right font-semibold bg-amber-50/60 hover:bg-amber-100/70 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#0068b7] rounded px-1.5 py-0.5 text-xs print:bg-transparent print:px-0" />
+                    <input type="text" inputmode="numeric" value="${prevCorrectionDiff}" oninput="updatePrevCorrectionDiffFromPreview(this.value)" onchange="renderInvoicePreview()" aria-label="前月訂正金額" class="w-full text-right font-semibold bg-amber-50/60 hover:bg-amber-100/70 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#0068b7] rounded px-1.5 py-0.5 text-xs print:bg-transparent print:px-0" />
                   </td>
                 </tr>
                 <tr>
                   <td class="w-28 bg-[#0068b7] text-white text-center font-bold py-1.5 px-2">合計</td>
-                  <td class="py-1.5 px-3 text-right font-bold">${grandTotal.toLocaleString('ja-JP')}</td>
+                  <td id="invPreviewGrandTotalBottom" class="py-1.5 px-3 text-right font-bold">${grandTotal.toLocaleString('ja-JP')}</td>
                 </tr>
               </table>
             </div>
@@ -3310,16 +3375,82 @@ function doPost(e) {
       .setMimeType(ContentService.MimeType.JSON);
   }
 
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = resolveOrderSheet();
   const list = Array.isArray(body.orders) ? body.orders : [];
+  const lastRow = sheet.getLastRow();
+  const existingDataCount = lastRow >= 2 ? (lastRow - 1) : 0;
+
+  // 白紙消去ガード: シートに既存データがあるのに0件で上書きしようとした場合は強制ブロック
+  if (list.length === 0 && existingDataCount > 0 && body.forceEmpty !== true) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'blocked',
+      reason: 'empty_overwrite_prevented',
+      existingCount: existingDataCount
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+
+  // 安全バックアップ: 既存データがある場合は直前状態をバックアップシートへ退避
+  if (existingDataCount > 0) {
+    let bkSheet = ss.getSheetByName('自動バックアップ');
+    if (!bkSheet) bkSheet = ss.insertSheet('自動バックアップ');
+    bkSheet.clearContents();
+    const prevValues = sheet.getRange(1, 1, lastRow, Math.max(sheet.getLastColumn(), SHEET_HEADERS.length)).getValues();
+    bkSheet.getRange(1, 1, prevValues.length, prevValues[0].length).setValues(prevValues);
+  }
+
+  // 安全マージモード（mergeMode === true の場合、シート側の既存行とID単位で統合し他行を消さない）
+  let finalOrders = list;
+  if (body.mergeMode === true && existingDataCount > 0) {
+    const lastCol = Math.max(sheet.getLastColumn(), SHEET_HEADERS.length);
+    const rawValues = sheet.getRange(2, 1, existingDataCount, lastCol).getValues();
+    const map = new Map();
+    rawValues.forEach(r => {
+      if (r.every(cell => cell === '' || cell === null)) return;
+      const id = String(r[0] || '').trim();
+      if (!id) return;
+      map.set(id, {
+        id: id,
+        status: String(r[1] || '確定').trim(),
+        consignor: String(r[2] || '').trim(),
+        client: String(r[3] || '').trim(),
+        date: normalizeGasDate(r[4]),
+        type: String(r[5] || '').trim(),
+        company: String(r[6] || '').trim(),
+        store: String(r[7] || '').trim(),
+        talent: String(r[8] || '').trim(),
+        staff: String(r[9] || '').trim(),
+        reward: r[10] || 0,
+        transportType: String(r[11] || '').trim(),
+        gasoline: r[12] || 0,
+        highway: r[13] || 0,
+        lunch10: r[14] || 0,
+        lunch8: r[15] || 0,
+        otherExpense: r[16] || 0,
+        billingExTax: r[17] || 0,
+        billingIncTax: r[18] || 0,
+        payRewardExTax: r[19] || 0,
+        payExpenseExTax: r[20] || 0,
+        payTotalExTax: r[21] || 0,
+        payTotalIncTax: r[22] || 0,
+        note: String(r[23] || '').trim()
+      });
+    });
+    list.forEach(o => {
+      if (o && o.id) map.set(String(o.id).trim(), o);
+    });
+    finalOrders = Array.from(map.values());
+  }
+
   sheet.clearContents();
   sheet.getRange(1, 1, 1, SHEET_HEADERS.length).setValues([SHEET_HEADERS]);
 
-  if (list.length > 0) {
-    const matrix = list.map(o => [
+  if (finalOrders.length > 0) {
+    const matrix = finalOrders.map(o => [
       o.id || '', o.status || '確定', o.consignor || '', o.client || '',
       o.date || '', o.type || '', o.company || '', o.store || '',
-      o.reward || 0, o.transportType || '',
+      o.talent || '', o.staff || '',
+      Number(o.reward || 0), o.transportType || '',
       Number(o.gasoline || 0), Number(o.highway || 0), Number(o.lunch10 || 0),
       Number(o.lunch8 || 0), Number(o.otherExpense || 0),
       Number(o.billingExTax || 0), Number(o.billingIncTax || 0),
@@ -3332,21 +3463,8 @@ function doPost(e) {
   sheet.setColumnWidth(5, 115);
   SpreadsheetApp.flush();
 
-  return ContentService.createTextOutput(JSON.stringify({ status: 'ok', count: list.length }))
+  return ContentService.createTextOutput(JSON.stringify({ status: 'ok', count: finalOrders.length }))
     .setMimeType(ContentService.MimeType.JSON);
-}
-
-function fixSheetDates() {
-  const sheet = resolveOrderSheet();
-  sheet.setColumnWidth(5, 115);
-  const lastRow = sheet.getLastRow();
-  if (lastRow >= 2) {
-    const range = sheet.getRange(2, 5, lastRow - 1, 1);
-    const vals = range.getValues().map(r => [normalizeGasDate(r[0])]);
-    range.setNumberFormat('@');
-    range.setValues(vals);
-  }
-  SpreadsheetApp.flush();
 }`;
     }
 
@@ -3493,7 +3611,17 @@ function fixSheetDates() {
         }
 
         if (data && Array.isArray(data.orders)) {
-          orders = data.orders.map(normalizeOrderRecord);
+          const fetchedOrders = data.orders.map(normalizeOrderRecord);
+          hasInitialFetchCompleted = true;
+          lastKnownRemoteCount = fetchedOrders.length;
+
+          // シート側が0件で、アプリ側に既にローカルデータがある場合は勝手に0件で消さない
+          if (fetchedOrders.length === 0 && orders.length > 0 && !manual) {
+            showDiagnosticBanner('スプレッドシート側が0件だったため、アプリ内の既存データ（' + orders.length + '件）を保護しました。シートへ反映する場合は「シートへ反映」を押してください。');
+            return;
+          }
+
+          orders = fetchedOrders;
           orders.forEach(autoRegisterMastersFromOrder);
           saveStateToStorage();
           updatePeriodSelectors();
@@ -3526,11 +3654,20 @@ function fixSheetDates() {
         if (manual) showToast('連携URLが設定されていません', 'error');
         return;
       }
-      if (manual && orders.length === 0) {
-        document.getElementById('emptySyncConfirmModal').classList.add('is-open');
+      // 0件データによる自動白紙上書きを完全ブロック
+      if (orders.length === 0) {
+        if (manual) {
+          document.getElementById('emptySyncConfirmModal').classList.add('is-open');
+        } else {
+          hasPendingSync = false;
+          saveStateToStorage();
+          updateSheetsBadge();
+        }
         return;
       }
-      executeSyncToGoogleSheets(manual);
+      // 初回シート読込が完了していない状態での自動同期は安全マージモード（既存行を消さない）で送信
+      const useMergeMode = !manual && !hasInitialFetchCompleted;
+      executeSyncToGoogleSheets(manual, false, useMergeMode);
     }
 
     function closeEmptySyncModal() {
@@ -3539,10 +3676,13 @@ function fixSheetDates() {
 
     function confirmEmptySyncToSheets() {
       closeEmptySyncModal();
-      executeSyncToGoogleSheets(true);
+      executeSyncToGoogleSheets(true, true, false);
     }
 
-    async function executeSyncToGoogleSheets(manual = false) {
+    async function executeSyncToGoogleSheets(manual = false, forceEmpty = false, mergeMode = false) {
+      if (orders.length === 0 && !forceEmpty) {
+        return;
+      }
       if (isSyncingSheets) {
         queuedSyncRequest = true;
         return;
@@ -3555,6 +3695,8 @@ function fixSheetDates() {
         const sortedForSheet = sortOrdersList(orders);
         const payload = JSON.stringify({
           action: 'sync_all',
+          forceEmpty: Boolean(forceEmpty),
+          mergeMode: Boolean(mergeMode),
           orders: sortedForSheet
         });
 
@@ -3565,6 +3707,11 @@ function fixSheetDates() {
             body: payload
           });
           if (!res.ok) throw new Error('HTTP ' + res.status);
+          const result = await res.json().catch(() => null);
+          if (result && result.status === 'blocked') {
+            showDiagnosticBanner('スプレッドシート側で白紙上書き保護が作動しました（シート既存件数: ' + (result.existingCount || '') + '件）。先に「シートから取得」を押してください。');
+            return;
+          }
         } catch (corsErr) {
           await fetch(gasUrl, {
             method: 'POST',
@@ -3591,7 +3738,7 @@ function fixSheetDates() {
         if (btn) btn.textContent = 'シートへ反映';
         if (queuedSyncRequest) {
           queuedSyncRequest = false;
-          executeSyncToGoogleSheets(false);
+          executeSyncToGoogleSheets(false, false, !hasInitialFetchCompleted);
         }
       }
     }
@@ -3608,6 +3755,491 @@ function fixSheetDates() {
         showToast('シートの###表示・日付書式修復リクエストを送信しました', 'success');
       } catch (e) {
         showToast('修復リクエストの送信に失敗しました', 'error');
+      }
+    }
+
+    // =========================================================================
+    // ビュー切替・分析ダッシュボード・カレンダー表示・印刷
+    // =========================================================================
+    function switchMainView(viewName) {
+      const views = {
+        orders: document.getElementById('viewOrders'),
+        dashboard: document.getElementById('viewDashboard'),
+        calendar: document.getElementById('viewCalendar')
+      };
+      const btns = {
+        orders: document.getElementById('navBtnOrders'),
+        dashboard: document.getElementById('navBtnDashboard'),
+        calendar: document.getElementById('navBtnCalendar')
+      };
+      Object.keys(views).forEach(k => {
+        if (views[k]) views[k].classList.toggle('hidden', k !== viewName);
+        if (btns[k]) {
+          btns[k].className = k === viewName
+            ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition'
+            : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        }
+      });
+      if (viewName === 'dashboard') renderDashboard();
+      if (viewName === 'calendar') renderCalendar();
+    }
+
+    function renderDashboard() {
+      const list = getFilteredOrders();
+      let billEx = 0, billInc = 0, payEx = 0, payInc = 0;
+      const monthMap = new Map();
+      const clientMap = new Map();
+      const staffMap = new Map();
+
+      list.forEach(o => {
+        const bEx = toInt(o.billingExTax);
+        const bInc = toInt(o.billingIncTax);
+        const pEx = toInt(o.payTotalExTax);
+        const pInc = toInt(o.payTotalIncTax);
+        billEx += bEx;
+        billInc += bInc;
+        payEx += pEx;
+        payInc += pInc;
+
+        const ym = (o.date && o.date.length >= 7) ? o.date.slice(0, 7) : '未定';
+        if (!monthMap.has(ym)) monthMap.set(ym, { count: 0, billEx: 0, payEx: 0 });
+        const mRec = monthMap.get(ym);
+        mRec.count++;
+        mRec.billEx += bEx;
+        mRec.payEx += pEx;
+
+        const cl = o.client || '未設定';
+        if (!clientMap.has(cl)) clientMap.set(cl, { count: 0, billEx: 0, payEx: 0 });
+        const cRec = clientMap.get(cl);
+        cRec.count++;
+        cRec.billEx += bEx;
+        cRec.payEx += pEx;
+
+        const st = o.staff || '未定';
+        if (!staffMap.has(st)) staffMap.set(st, { count: 0, billEx: 0, payEx: 0 });
+        const sRec = staffMap.get(st);
+        sRec.count++;
+        sRec.billEx += bEx;
+        sRec.payEx += pEx;
+      });
+
+      const profitEx = billEx - payEx;
+      const profitRate = billEx > 0 ? ((profitEx / billEx) * 100).toFixed(1) : '0.0';
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('dashTotalCount', `${list.length}件`);
+      setTxt('dashBillingTotal', `${formatCurrency(billEx)} / ${formatCurrency(billInc)}`);
+      setTxt('dashPayoutTotal', `${formatCurrency(payEx)} / ${formatCurrency(payInc)}`);
+      setTxt('dashProfitTotal', `${formatCurrency(profitEx)} (${profitRate}%)`);
+
+      const renderSummaryTable = (entries, labelHeader) => {
+        if (entries.length === 0) return '<div class="text-xs text-slate-400 py-4 text-center">データがありません</div>';
+        return `
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <th class="py-1.5 px-2 text-left">${labelHeader}</th>
+                <th class="py-1.5 px-2 text-right">件数</th>
+                <th class="py-1.5 px-2 text-right">請求(税抜)</th>
+                <th class="py-1.5 px-2 text-right">支払(税抜)</th>
+                <th class="py-1.5 px-2 text-right">粗利(税抜)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${entries.map(([key, val]) => {
+                const prof = val.billEx - val.payEx;
+                return `
+                  <tr>
+                    <td class="py-1.5 px-2 font-bold text-slate-800">${escapeHtml(key)}</td>
+                    <td class="py-1.5 px-2 text-right">${val.count}件</td>
+                    <td class="py-1.5 px-2 text-right text-indigo-700 font-bold">${formatCurrency(val.billEx)}</td>
+                    <td class="py-1.5 px-2 text-right text-rose-600 font-bold">${formatCurrency(val.payEx)}</td>
+                    <td class="py-1.5 px-2 text-right text-emerald-700 font-extrabold">${formatCurrency(prof)}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+      };
+
+      const sortedMonths = Array.from(monthMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+      const sortedClients = Array.from(clientMap.entries()).sort((a, b) => b[1].billEx - a[1].billEx);
+      const sortedStaffs = Array.from(staffMap.entries()).sort((a, b) => b[1].count - a[1].count);
+
+      const mEl = document.getElementById('dashMonthlyTable');
+      const cEl = document.getElementById('dashClientTable');
+      const sEl = document.getElementById('dashStaffTable');
+      if (mEl) mEl.innerHTML = renderSummaryTable(sortedMonths, '対象年月');
+      if (cEl) cEl.innerHTML = renderSummaryTable(sortedClients, '依頼元');
+      if (sEl) sEl.innerHTML = renderSummaryTable(sortedStaffs, '担当者');
+    }
+
+    function shiftCalendarMonth(delta) {
+      calendarMonth += delta;
+      if (calendarMonth > 12) { calendarMonth = 1; calendarYear++; }
+      if (calendarMonth < 1) { calendarMonth = 12; calendarYear--; }
+      renderCalendar();
+    }
+
+    function getStaffLastName(staffName) {
+      const s = String(staffName || '').trim();
+      if (!s || s === '未定') return '未定';
+      const parts = s.split(/[\s　]+/);
+      return parts[0] || s;
+    }
+
+    function getCalendarOrderChipStyle(o) {
+      if (o.status === '仮案件') {
+        return 'bg-amber-100 text-amber-950 border-amber-300 hover:bg-amber-200';
+      }
+      switch (o.type) {
+        case '取材':
+          return 'bg-sky-100 text-sky-950 border-sky-300 hover:bg-sky-200';
+        case 'アテンド':
+          return 'bg-emerald-100 text-emerald-950 border-emerald-300 hover:bg-emerald-200';
+        case 'ディレクター':
+          return 'bg-purple-100 text-purple-950 border-purple-300 hover:bg-purple-200';
+        case '販売会':
+          return 'bg-orange-100 text-orange-950 border-orange-300 hover:bg-orange-200';
+        case 'その他':
+          return 'bg-rose-100 text-rose-950 border-rose-300 hover:bg-rose-200';
+        default:
+          return 'bg-indigo-100 text-indigo-950 border-indigo-300 hover:bg-indigo-200';
+      }
+    }
+
+    function renderCalendar() {
+      const titleEl = document.getElementById('calendarMonthTitle');
+      const gridEl = document.getElementById('calendarGrid');
+      if (!gridEl) return;
+
+      const ymPrefix = `${calendarYear}-${String(calendarMonth).padStart(2, '0')}`;
+      if (titleEl) titleEl.textContent = `${calendarYear}年${calendarMonth}月`;
+
+      const firstDay = new Date(calendarYear, calendarMonth - 1, 1).getDay();
+      const daysInMonth = new Date(calendarYear, calendarMonth, 0).getDate();
+
+      const monthOrders = sortOrdersList(orders.filter(o => o.date && o.date.startsWith(ymPrefix)));
+      const byDate = new Map();
+      monthOrders.forEach(o => {
+        if (!byDate.has(o.date)) byDate.set(o.date, []);
+        byDate.get(o.date).push(o);
+      });
+
+      const cells = [];
+      for (let i = 0; i < firstDay; i++) {
+        cells.push('<div class="min-h-[96px] rounded-xl bg-slate-50/70 border border-slate-100"></div>');
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateIso = `${ymPrefix}-${String(d).padStart(2, '0')}`;
+        const dayOfWeek = (firstDay + d - 1) % 7;
+        const dayColor = dayOfWeek === 0 ? 'text-rose-600' : (dayOfWeek === 6 ? 'text-sky-600' : 'text-slate-700');
+        const dayList = byDate.get(dateIso) || [];
+
+        const chipsHtml = dayList.map(o => {
+          const storeLabel = o.store || o.company || '店舗未定';
+          const lastName = getStaffLastName(o.staff);
+          const chipStyle = getCalendarOrderChipStyle(o);
+          return `
+            <button type="button" onclick="openEditModal('${escapeHtml(o.id)}')" class="w-full text-left px-1.5 py-1 rounded-lg border text-[10px] sm:text-[11px] font-bold leading-snug break-words whitespace-normal transition ${chipStyle}">
+              ${escapeHtml(storeLabel)}（${escapeHtml(lastName)}）
+            </button>
+          `;
+        }).join('');
+
+        cells.push(`
+          <div class="min-h-[96px] rounded-xl border border-slate-200 bg-white p-1.5 flex flex-col gap-1">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold ${dayColor}">${d}</span>
+              ${dayList.length > 0 ? `<span class="text-[10px] font-bold text-slate-400">${dayList.length}件</span>` : ''}
+            </div>
+            <div class="flex flex-col gap-1">
+              ${chipsHtml}
+            </div>
+          </div>
+        `);
+      }
+
+      gridEl.innerHTML = cells.join('');
+    }
+
+    function printCalendarView() {
+      const titleText = document.getElementById('calendarMonthTitle')?.textContent || `${calendarYear}年${calendarMonth}月`;
+      const calHtml = document.getElementById('calendarPrintableArea')?.innerHTML || '';
+      const printWin = window.open('', '_blank', 'width=1200,height=850');
+      if (!printWin) {
+        window.print();
+        return;
+      }
+      printWin.document.open();
+      printWin.document.write(`
+        <!DOCTYPE html>
+        <html lang="ja">
+        <head>
+          <meta charset="UTF-8" />
+          <title>稼働カレンダー（${escapeHtml(titleText)}）</title>
+          <script src="https://cdn.tailwindcss.com"><\/script>
+          <style>
+            @page { size: A4 landscape; margin: 8mm; }
+            body { font-family: 'Noto Sans JP', sans-serif; color: #0f172a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            button { text-align: left; }
+          </style>
+        </head>
+        <body class="p-2">
+          <div class="flex items-center justify-between mb-2 border-b border-slate-300 pb-1.5">
+            <h1 class="text-lg font-extrabold">${escapeHtml(titleText)} 稼働スケジュール</h1>
+            <div class="flex flex-wrap items-center gap-2 text-[10px] font-bold">
+              <span class="px-2 py-0.5 rounded bg-sky-100 border border-sky-300 text-sky-950">取材</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-100 border border-emerald-300 text-emerald-950">アテンド</span>
+              <span class="px-2 py-0.5 rounded bg-purple-100 border border-purple-300 text-purple-950">ディレクター</span>
+              <span class="px-2 py-0.5 rounded bg-orange-100 border border-orange-300 text-orange-950">販売会</span>
+              <span class="px-2 py-0.5 rounded bg-rose-100 border border-rose-300 text-rose-950">その他</span>
+              <span class="px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-950">仮案件</span>
+            </div>
+          </div>
+          ${calHtml}
+          <script>
+            setTimeout(() => { window.print(); }, 600);
+          <\/script>
+        </body>
+        </html>
+      `);
+      printWin.document.close();
+    }
+
+    // =========================================================================
+    // マスター管理モーダル（企業・店舗 / 担当者 / 演者・取材名 / 依頼元・委託元）
+    // =========================================================================
+    function openMasterModal(tab = 'company') {
+      currentMasterTab = tab;
+      editingMasterIndex = -1;
+      const tabMap = {
+        company: 'mTabCompany',
+        staff: 'mTabStaff',
+        talent: 'mTabTalent',
+        client: 'mTabClient'
+      };
+      Object.keys(tabMap).forEach(k => {
+        const b = document.getElementById(tabMap[k]);
+        if (!b) return;
+        b.className = k === tab
+          ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white'
+          : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700';
+      });
+      renderMasterModalContent();
+      document.getElementById('masterModal').classList.add('is-open');
+    }
+
+    function closeMasterModal() {
+      document.getElementById('masterModal').classList.remove('is-open');
+      populateAllFormDropdowns();
+      populateFilterDropdowns();
+      renderOrders();
+    }
+
+    function renderMasterModalContent() {
+      const addArea = document.getElementById('masterAddArea');
+      const listArea = document.getElementById('masterListContainer');
+      if (!addArea || !listArea) return;
+
+      if (currentMasterTab === 'company') {
+        addArea.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input type="text" id="mAddCompany" placeholder="企業名（例: ワンダーランド）" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold" />
+            <input type="text" id="mAddStore" placeholder="店舗名（例: ワンダーランド博多店）" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold" />
+            <button type="button" onclick="addMasterItem()" class="px-4 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">＋ 企業・店舗を追加</button>
+          </div>
+        `;
+        listArea.innerHTML = masters.companyStores.map((cs, idx) => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-white text-xs">
+            <div>
+              <span class="text-slate-500 font-bold mr-2">${escapeHtml(cs.company || '（企業未設定）')}</span>
+              <span class="font-extrabold text-slate-900">${escapeHtml(cs.store || '')}</span>
+            </div>
+            <button type="button" onclick="deleteMasterItem(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 font-bold hover:bg-rose-100">削除</button>
+          </div>
+        `).join('');
+      } else if (currentMasterTab === 'staff') {
+        addArea.innerHTML = `
+          <div class="flex gap-2">
+            <input type="text" id="mAddSingle" placeholder="担当者名（例: 大野 晃司）" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold" />
+            <button type="button" onclick="addMasterItem()" class="px-4 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">＋ 担当者を追加</button>
+          </div>
+        `;
+        listArea.innerHTML = masters.staffs.map((s, idx) => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-white text-xs">
+            <span class="font-bold text-slate-900">${escapeHtml(s)}</span>
+            <button type="button" onclick="deleteMasterItem(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 font-bold hover:bg-rose-100">削除</button>
+          </div>
+        `).join('');
+      } else if (currentMasterTab === 'talent') {
+        addArea.innerHTML = `
+          <div class="flex gap-2">
+            <input type="text" id="mAddSingle" placeholder="演者名または取材名（例: スロパチ取材）" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold" />
+            <button type="button" onclick="addMasterItem()" class="px-4 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">＋ 追加</button>
+          </div>
+        `;
+        listArea.innerHTML = masters.talents.map((t, idx) => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-white text-xs">
+            <span class="font-bold text-slate-900">${escapeHtml(t)}</span>
+            <button type="button" onclick="deleteMasterItem(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 font-bold hover:bg-rose-100">削除</button>
+          </div>
+        `).join('');
+      } else if (currentMasterTab === 'client') {
+        addArea.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <select id="mAddPartyKind" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold">
+              <option value="client">依頼元</option>
+              <option value="consignor">委託元</option>
+            </select>
+            <input type="text" id="mAddSingle" placeholder="名称を入力" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold" />
+            <button type="button" onclick="addMasterItem()" class="px-4 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">＋ 追加</button>
+          </div>
+        `;
+        const cHtml = masters.clients.map((c, idx) => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-white text-xs">
+            <div><span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-bold mr-2">依頼元</span><span class="font-bold">${escapeHtml(c)}</span></div>
+            <button type="button" onclick="deletePartyMaster('client', ${idx})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 font-bold hover:bg-rose-100">削除</button>
+          </div>
+        `).join('');
+        const conHtml = masters.consignors.map((c, idx) => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-white text-xs">
+            <div><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold mr-2">委託元</span><span class="font-bold">${escapeHtml(c)}</span></div>
+            <button type="button" onclick="deletePartyMaster('consignor', ${idx})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 font-bold hover:bg-rose-100">削除</button>
+          </div>
+        `).join('');
+        listArea.innerHTML = cHtml + conHtml;
+      }
+    }
+
+    function addMasterItem() {
+      if (currentMasterTab === 'company') {
+        const company = document.getElementById('mAddCompany')?.value.trim() || '';
+        const store = document.getElementById('mAddStore')?.value.trim() || '';
+        if (!company && !store) return;
+        masters.companyStores.push({ company, store });
+      } else if (currentMasterTab === 'staff') {
+        const val = document.getElementById('mAddSingle')?.value.trim() || '';
+        if (!val) return;
+        if (!masters.staffs.includes(val)) masters.staffs.push(val);
+      } else if (currentMasterTab === 'talent') {
+        const val = document.getElementById('mAddSingle')?.value.trim() || '';
+        if (!val) return;
+        if (!masters.talents.includes(val)) masters.talents.push(val);
+      } else if (currentMasterTab === 'client') {
+        const kind = document.getElementById('mAddPartyKind')?.value || 'client';
+        const val = document.getElementById('mAddSingle')?.value.trim() || '';
+        if (!val) return;
+        if (kind === 'consignor') {
+          if (!masters.consignors.includes(val)) masters.consignors.push(val);
+        } else {
+          if (!masters.clients.includes(val)) masters.clients.push(val);
+        }
+      }
+      saveStateToStorage();
+      renderMasterModalContent();
+      showToast('マスターに追加しました', 'success');
+    }
+
+    function deleteMasterItem(idx) {
+      if (currentMasterTab === 'company') masters.companyStores.splice(idx, 1);
+      else if (currentMasterTab === 'staff') masters.staffs.splice(idx, 1);
+      else if (currentMasterTab === 'talent') masters.talents.splice(idx, 1);
+      saveStateToStorage();
+      renderMasterModalContent();
+    }
+
+    function deletePartyMaster(kind, idx) {
+      if (kind === 'consignor') masters.consignors.splice(idx, 1);
+      else masters.clients.splice(idx, 1);
+      saveStateToStorage();
+      renderMasterModalContent();
+    }
+
+    // =========================================================================
+    // Excel貼付一括取り込みモーダル
+    // =========================================================================
+    function openExcelPasteModal() {
+      document.getElementById('excelPasteTextarea').value = '';
+      document.getElementById('excelPasteModal').classList.add('is-open');
+    }
+
+    function closeExcelPasteModal() {
+      document.getElementById('excelPasteModal').classList.remove('is-open');
+    }
+
+    function processExcelPasteImport() {
+      const rawText = document.getElementById('excelPasteTextarea')?.value || '';
+      const lines = rawText.split(/\r?\n/).filter(l => l.trim() !== '');
+      if (lines.length === 0) {
+        showToast('貼り付けデータが空です', 'error');
+        return;
+      }
+
+      const imported = [];
+      lines.forEach(line => {
+        const cols = line.split('\t').map(c => c.trim());
+        if (cols.length < 4) return;
+        if (cols[0] === '管理ID' || cols[0] === '委託元' || cols[2] === '委託元') return;
+
+        const hasId = /^ORD-/.test(cols[0]);
+        const offset = hasId ? 2 : 0;
+        const rec = normalizeOrderRecord({
+          id: hasId ? cols[0] : generateOrderId(),
+          status: hasId ? (cols[1] || '確定') : '確定',
+          consignor: cols[offset] || '',
+          client: cols[offset + 1] || '',
+          date: cols[offset + 2] || '',
+          type: cols[offset + 3] || '',
+          company: cols[offset + 4] || '',
+          store: cols[offset + 5] || '',
+          talent: cols[offset + 6] || '',
+          staff: cols[offset + 7] || '',
+          reward: cols[offset + 8] || 0,
+          transportType: cols[offset + 9] || '',
+          gasoline: cols[offset + 10] || 0,
+          highway: cols[offset + 11] || 0,
+          lunch10: cols[offset + 12] || 0,
+          lunch8: cols[offset + 13] || 0,
+          otherExpense: cols[offset + 14] || 0,
+          billingExTax: cols[offset + 15] || '',
+          billingIncTax: cols[offset + 16] || '',
+          payRewardExTax: cols[offset + 17] || '',
+          payExpenseExTax: cols[offset + 18] || '',
+          payTotalExTax: cols[offset + 19] || '',
+          payTotalIncTax: cols[offset + 20] || '',
+          note: cols[offset + 21] || ''
+        });
+        imported.push(rec);
+      });
+
+      if (imported.length === 0) {
+        showToast('有効な案件行を認識できませんでした', 'error');
+        return;
+      }
+
+      const replaceSameMonth = !!document.getElementById('excelReplaceSameMonth')?.checked;
+      if (replaceSameMonth) {
+        const targetMonths = new Set(imported.map(o => o.date ? o.date.slice(0, 7) : '').filter(Boolean));
+        orders = orders.filter(o => !o.date || !targetMonths.has(o.date.slice(0, 7)));
+      }
+
+      imported.forEach(o => {
+        orders.push(o);
+        autoRegisterMastersFromOrder(o);
+      });
+
+      saveStateToStorage();
+      updatePeriodSelectors();
+      populateFilterDropdowns();
+      renderOrders();
+      closeExcelPasteModal();
+      showToast(`${imported.length}件の案件を取り込みました`, 'success');
+
+      if (autoSyncEnabled && isValidGasWebAppUrl(gasUrl)) {
+        syncAllToGoogleSheets(false);
       }
     }
 
