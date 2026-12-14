@@ -918,7 +918,7 @@
                 ＋ 行を追加
               </button>
             </div>
-            <div id="invDraftItemsEditor" class="space-y-2 max-h-[320px] overflow-y-auto custom-scrollbar pr-1">
+            <div id="invDraftItemsEditor" class="space-y-2 max-h-[340px] overflow-y-auto custom-scrollbar pr-1">
               <!-- JSで描画 -->
             </div>
           </div>
@@ -2882,9 +2882,52 @@
         })
       };
 
+      if (!notify) {
+        const savedDraft = loadSavedInvoiceDraft();
+        if (savedDraft) {
+          invoiceDraft = {
+            ...invoiceDraft,
+            ...savedDraft,
+            items: Array.isArray(savedDraft.items) ? savedDraft.items : invoiceDraft.items,
+            detailRows: Array.isArray(savedDraft.detailRows) ? savedDraft.detailRows : invoiceDraft.detailRows
+          };
+        }
+      } else {
+        clearSavedInvoiceDraft();
+      }
+
       populateInvoiceSidebarFields();
       renderInvoicePreview();
       if (notify) showToast('抽出条件から請求・明細データを再読み込みしました', 'info');
+    }
+
+    function getInvoiceDraftStorageKey() {
+      const m = document.getElementById('invTargetMonth')?.value || 'ALL';
+      const c = document.getElementById('invTargetCategory')?.value || 'client';
+      const n = document.getElementById('invTargetName')?.value || 'ALL';
+      const single = currentSingleInvoiceOrderId || '';
+      return `order_mgr_inv_draft_v1_${invoiceDocMode}_${m}_${c}_${n}_${single}`;
+    }
+
+    function saveCurrentInvoiceDraft() {
+      try {
+        localStorage.setItem(getInvoiceDraftStorageKey(), JSON.stringify(invoiceDraft));
+      } catch (e) {}
+    }
+
+    function loadSavedInvoiceDraft() {
+      try {
+        const raw = localStorage.getItem(getInvoiceDraftStorageKey());
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function clearSavedInvoiceDraft() {
+      try {
+        localStorage.removeItem(getInvoiceDraftStorageKey());
+      } catch (e) {}
     }
 
     function populateInvoiceSidebarFields() {
@@ -2927,6 +2970,7 @@
       invoiceDraft.transferAdj = toInt(document.getElementById('invEditTransferAdj')?.value);
       invoiceDraft.otherAdj = toInt(document.getElementById('invEditOtherAdj')?.value);
       invoiceDraft.note = document.getElementById('invEditNote')?.value || '';
+      saveCurrentInvoiceDraft();
       renderInvoicePreview();
     }
 
@@ -3016,6 +3060,9 @@
         item[field] = val === '' ? '' : toInt(val);
         if (item.qty !== '' && item.unitPrice !== '' && item.unitPrice !== null) {
           item.amount = toInt(item.qty) * toInt(item.unitPrice);
+          const editor = document.getElementById('invDraftItemsEditor');
+          const amtInput = editor?.querySelector(`[data-amt-idx="${idx}"]`);
+          if (amtInput) amtInput.value = item.amount;
         }
       } else if (field === 'amount') {
         item.amount = toInt(val);
@@ -3024,6 +3071,7 @@
       } else {
         item[field] = val;
       }
+      saveCurrentInvoiceDraft();
       renderInvoicePreview();
     }
 
@@ -3035,6 +3083,7 @@
       } else {
         row[field] = val;
       }
+      saveCurrentInvoiceDraft();
       renderInvoicePreview();
     }
 
@@ -3062,14 +3111,37 @@
         });
       } else {
         invoiceDraft.items.push({
-          summary: '',
+          summary: '新規項目',
           qty: 1,
           unit: '件',
           unitPrice: '',
           taxRate: 10,
-          amount: 0
+          amount: 0,
+          isManualRow: true
         });
       }
+      saveCurrentInvoiceDraft();
+      renderInvoiceDraftItemsEditor();
+      renderInvoicePreview();
+      const editor = document.getElementById('invDraftItemsEditor');
+      if (editor) {
+        editor.scrollTop = editor.scrollHeight;
+        const lastInput = editor.querySelector('input[type="text"]:last-of-type');
+        if (lastInput && lastInput.value === '新規項目') {
+          lastInput.focus();
+          lastInput.select();
+        }
+      }
+      showToast('明細行を追加しました', 'success');
+    }
+
+    function removeInvoiceDraftItem(idx) {
+      if (invoiceDocMode === 'statement') {
+        invoiceDraft.detailRows.splice(idx, 1);
+      } else {
+        invoiceDraft.items.splice(idx, 1);
+      }
+      saveCurrentInvoiceDraft();
       renderInvoiceDraftItemsEditor();
       renderInvoicePreview();
     }
@@ -3305,9 +3377,9 @@
       const paddedRows = [];
       for (let i = 0; i < Math.max(MIN_ROWS, items.length); i++) {
         if (i < items.length) {
-          paddedRows.push(items[i]);
+          paddedRows.push({ ...items[i], _isActiveRow: true });
         } else {
-          paddedRows.push({ summary: '', qty: '', unit: '件', unitPrice: '', taxRate: '', amount: '' });
+          paddedRows.push({ summary: '', qty: '', unit: '件', unitPrice: '', taxRate: '', amount: '', _isActiveRow: false });
         }
       }
 
@@ -3401,7 +3473,7 @@
             </thead>
             <tbody>
               ${paddedRows.map(r => {
-                const hasSummary = Boolean(r.summary);
+                const isActive = Boolean(r._isActiveRow);
                 const qtyDisp = r.qty !== '' && r.qty !== null && r.qty !== undefined ? toInt(r.qty).toLocaleString('ja-JP') : '';
                 const priceDisp = r.unitPrice !== '' && r.unitPrice !== null && r.unitPrice !== undefined ? toInt(r.unitPrice).toLocaleString('ja-JP') : '';
                 const rateDisp = r.taxRate !== '' && r.taxRate !== null && r.taxRate !== undefined ? `${r.taxRate}%` : '';
@@ -3409,11 +3481,11 @@
                 return `
                   <tr class="h-[23px] border-b border-slate-300">
                     <td class="border-r border-slate-300 px-2 py-0.5 font-medium">${escapeHtml(r.summary)}</td>
-                    <td class="border-r border-slate-300 px-2 py-0.5 text-right">${hasSummary ? qtyDisp : ''}</td>
+                    <td class="border-r border-slate-300 px-2 py-0.5 text-right">${isActive ? qtyDisp : ''}</td>
                     <td class="border-r border-slate-300 px-1 py-0.5 text-center">${escapeHtml(r.unit || '件')}</td>
-                    <td class="border-r border-slate-300 px-2 py-0.5 text-right">${priceDisp}</td>
-                    <td class="border-r border-slate-300 px-1.5 py-0.5 text-right">${rateDisp}</td>
-                    <td class="px-2 py-0.5 text-right font-medium">${hasSummary ? amtDisp : ''}</td>
+                    <td class="border-r border-slate-300 px-2 py-0.5 text-right">${isActive ? priceDisp : ''}</td>
+                    <td class="border-r border-slate-300 px-1.5 py-0.5 text-right">${isActive ? rateDisp : ''}</td>
+                    <td class="px-2 py-0.5 text-right font-medium">${isActive ? amtDisp : ''}</td>
                   </tr>
                 `;
               }).join('')}
